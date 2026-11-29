@@ -621,7 +621,9 @@ public static unsafe class InputManager
         // left stick: like the d-pad (walk/turn, or the sight while aiming); right stick: the sight while
         // aiming, turning otherwise
         var x = mouse.X + Dz(lx) + Dz(rx);
-        var y = mouse.Y + Dz(ly) + (aiming ? Dz(ry) : 0f);
+        // the game's sight follows the d-pad like a flight stick (Up lowers it): the mouse and the right
+        // stick move it the way they are pushed, the left stick keeps the game's own convention
+        var y = -mouse.Y + Dz(ly) + (aiming ? -Dz(ry) : 0f);
         x = Math.Clamp(x, -1f, 1f);
         y = Math.Clamp(y, -1f, 1f);
 
