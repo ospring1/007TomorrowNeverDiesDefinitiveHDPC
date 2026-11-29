@@ -45,6 +45,9 @@ public sealed class MouseLook
     // the pad button that means "aiming" for Digital (the sight moves on both axes while it is held)
     public ushort AimButton { get; set; } = Hardware.Controller.R1;
 
+    // keyboard buttons ignored while the hold binding is down (e.g. WASD must not move the sight)
+    public ushort AimBlockedButtons { get; set; }
+
     // stick dead zone for the controller sticks in Digital mode (0-1)
     public float PadDeadzone { get; set; } = 0.25f;
 }

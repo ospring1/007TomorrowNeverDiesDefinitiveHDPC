@@ -410,6 +410,9 @@ public static unsafe class InputManager
 
         input.State = KeyState(kb, Settings.System.Input[0].Keys);
         input.State2 = KeyState(kb, Settings.System.Input[1].Keys);
+        // while the aim key is held only the mouse (and the left stick) move the sight: these keyboard
+        // buttons are let go (macros and conditional bindings, applied next, still work)
+        if (MouseLook.Settings.AimBlockedButtons != 0 && MouseLookHeld()) input.State |= MouseLook.Settings.AimBlockedButtons;
         input.State &= (ushort)~PollMacros(kb);
         return input;
     }
@@ -620,10 +623,11 @@ public static unsafe class InputManager
         var (lx, ly, rx, ry) = input.Sticks;
         // left stick: like the d-pad (walk/turn, or the sight while aiming); right stick: the sight while
         // aiming, turning otherwise
-        var x = mouse.X + Dz(lx) + Dz(rx);
+        // right stick: turning only (the sight is the mouse's and the left stick's)
+        var x = mouse.X + Dz(lx) + (aiming ? 0f : Dz(rx));
         // the game's sight follows the d-pad like a flight stick (Up lowers it): the mouse and the right
         // stick move it the way they are pushed, the left stick keeps the game's own convention
-        var y = -mouse.Y + Dz(ly) + (aiming ? -Dz(ry) : 0f);
+        var y = -mouse.Y + Dz(ly);
         x = Math.Clamp(x, -1f, 1f);
         y = Math.Clamp(y, -1f, 1f);
 

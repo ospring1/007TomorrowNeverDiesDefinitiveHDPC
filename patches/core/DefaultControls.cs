@@ -62,7 +62,9 @@ public static class DefaultControls
             // 007 reads only the digital pad: mouse and both sticks become d-pad presses (sight while aiming,
             // turning otherwise)
             Digital = Environment.GetEnvironmentVariable("TND_MOUSE_ANALOG") != "1",
-            AimButton = Controller.R1
+            AimButton = Controller.R1,
+            // while aiming WASD / arrows / strafe do not move or lean the sight (Q/E still lean)
+            AimBlockedButtons = (ushort)(Controller.Up | Controller.Down | Controller.Left | Controller.Right | Controller.L2 | Controller.R2)
         };
     }
 
