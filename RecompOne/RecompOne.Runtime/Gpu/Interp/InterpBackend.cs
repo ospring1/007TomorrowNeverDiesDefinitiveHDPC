@@ -677,7 +677,8 @@ public sealed class InterpBackend : IGpuBackend
                 return true;
             }
 
-            if (!_pairReady)
+            // (the single-frame reprojection needs no pairing of the two frames' models)
+            if (!_pairReady && !Reproject)
                 return weight > 0f || current.Uploaded ? Show(current, null, 1f, ref fresh) : Show(previous, null, 1f, ref fresh);
             
             if (weight >= 1f) return Show(current, null, 1f, ref fresh);

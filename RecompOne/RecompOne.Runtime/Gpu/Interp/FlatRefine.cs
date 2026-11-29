@@ -19,7 +19,10 @@ internal static class FlatRefine
     private static readonly Dictionary<long, HleVertex> Solved = new();
     private static readonly List<HleVertex> Candidates = [];
     private static readonly HashSet<long> Ring = [];
-    public static readonly bool Enabled = Environment.GetEnvironmentVariable("RECOMPONE_NO_FLAT_REFINE") != "1";
+    // with the single-frame reprojection the 3D point is needed (to move the corner with its neighbours) but the
+    // drawn position stays the game's whole pixel (sub-pixel positions there made the scenery tremble)
+    private static readonly bool ForReprojection = Environment.GetEnvironmentVariable("RECOMPONE_REPROJECT") == "1";
+    public static readonly bool Enabled = ForReprojection || Environment.GetEnvironmentVariable("RECOMPONE_NO_FLAT_REFINE") != "1";
     public static long Refined;
 
     private static long Key(float x, float y) => ((long)(int)MathF.Round(x) << 32) ^ (uint)(int)MathF.Round(y);
@@ -156,8 +159,11 @@ internal static class FlatRefine
     private static void Apply(ref HleVertex v, in HleVertex solved)
     {
         // texture coordinates and colour stay the triangle's own
-        v.X = solved.X;
-        v.Y = solved.Y;
+        if (!ForReprojection)
+        {
+            v.X = solved.X;
+            v.Y = solved.Y;
+        }
         v.Camera = solved.Camera;
         v.Depth = solved.Depth;
         v.Z = solved.Z;
