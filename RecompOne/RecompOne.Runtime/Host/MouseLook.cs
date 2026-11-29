@@ -55,4 +55,44 @@ public sealed class MouseLook
 
     // stick dead zone for the controller sticks in Digital mode (0-1)
     public float PadDeadzone { get; set; } = 0.25f;
+
+    // ---- native yaw: a game patch turns the player itself with the mouse (fine steps, no d-pad) ----
+    // While NativeYaw is set (by the game, e.g. only in gameplay), horizontal mouse motion is not turned into
+    // d-pad presses but collected here (scaled pixels); the game patch takes it once per game frame.
+    public static volatile bool NativeYaw;
+    private static float _yawPixels;
+    private static readonly object YawGate = new();
+
+    private static float _pitchPixels;
+
+    public static void AddYaw(float pixels)
+    {
+        lock (YawGate) _yawPixels += pixels;
+    }
+
+    // vertical mouse motion while aiming (screen pixels, down positive)
+    public static void AddPitch(float pixels)
+    {
+        lock (YawGate) _pitchPixels += pixels;
+    }
+
+    public static float TakePitch()
+    {
+        lock (YawGate)
+        {
+            var v = _pitchPixels;
+            _pitchPixels = 0f;
+            return v;
+        }
+    }
+
+    public static float TakeYaw()
+    {
+        lock (YawGate)
+        {
+            var v = _yawPixels;
+            _yawPixels = 0f;
+            return v;
+        }
+    }
 }

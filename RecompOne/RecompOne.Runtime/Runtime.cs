@@ -288,6 +288,9 @@ public static class Runtime
         Console.WriteLine($"[ramdump] ram{_ramDumps - 1:D2}.bin frame={Hardware.Controller.GameFrame}");
     }
 
+    // game thread, once per game frame (after the flip, before the next frame's logic): game patches
+    public static event Action? FrameStart;
+
     public static void PresentFrame()
     {
         if (_hardResetPending)
@@ -304,6 +307,7 @@ public static class Runtime
         Gte.CloseFrame();
         FrameClock.MarkFrame();
         Hardware.Controller.GameFrame++;
+        FrameStart?.Invoke();
         if (RamDumpDir != null) RamDump();
         Sdk.LibCd.Tick();
         if (Cpu != null && Mem != null) Sdk.LibMcrd.Tick(Cpu, Mem);

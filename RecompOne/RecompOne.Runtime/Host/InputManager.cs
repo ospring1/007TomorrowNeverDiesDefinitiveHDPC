@@ -648,6 +648,8 @@ public static unsafe class InputManager
         if (!aiming) mouse.Y = 0f;
         var (lx, ly, rx, ry) = input.Sticks;
         // left stick: like the d-pad (walk/turn, or the sight while aiming); right stick: turning only
+        // the game turns the player itself from the mouse (MouseLook.NativeYaw): no presses for it here
+        if (MouseLook.NativeYaw) mouse = Vector2.Zero;
         var x = mouse.X + Dz(lx) + (aiming ? 0f : Dz(rx));
         // the game's sight follows the d-pad like a flight stick (Up lowers it): the mouse moves it the way
         // it is pushed, the left stick keeps the game's own convention
@@ -712,6 +714,11 @@ public static unsafe class InputManager
         {
             // raw motion, scaled, straight to the d-pad presses (no smoothing: no added delay)
             var raw = delta * look.Sensitivity;
+            if (MouseLook.NativeYaw)
+            {
+                MouseLook.AddYaw(raw.X);
+                if (held) MouseLook.AddPitch(raw.Y);
+            }
             if (look.InvertY) raw.Y = -raw.Y;
             _mousePixels += raw;
             return;
