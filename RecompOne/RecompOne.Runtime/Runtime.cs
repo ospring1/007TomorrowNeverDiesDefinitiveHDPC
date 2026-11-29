@@ -272,6 +272,22 @@ public static class Runtime
         _nextPresentMs += intervalMs;
     }
     
+    // RECOMPONE_RAM_DUMP=dir (diagnostics): F9 writes main RAM to dir/ramNN.bin at the next frame
+    private static readonly string? RamDumpDir = Environment.GetEnvironmentVariable("RECOMPONE_RAM_DUMP");
+    private static bool _ramKeyWas;
+    private static int _ramDumps;
+
+    private static void RamDump()
+    {
+        var down = Host.InputManager.IsKeyDown(Silk.NET.Input.Key.F9);
+        var edge = down && !_ramKeyWas;
+        _ramKeyWas = down;
+        if (!edge || Mem is not Memory.PSMemory mem) return;
+        Directory.CreateDirectory(RamDumpDir!);
+        File.WriteAllBytes(Path.Combine(RamDumpDir!, $"ram{_ramDumps++:D2}.bin"), mem.Ram.ToArray());
+        Console.WriteLine($"[ramdump] ram{_ramDumps - 1:D2}.bin frame={Hardware.Controller.GameFrame}");
+    }
+
     public static void PresentFrame()
     {
         if (_hardResetPending)
@@ -288,6 +304,7 @@ public static class Runtime
         Gte.CloseFrame();
         FrameClock.MarkFrame();
         Hardware.Controller.GameFrame++;
+        if (RamDumpDir != null) RamDump();
         Sdk.LibCd.Tick();
         if (Cpu != null && Mem != null) Sdk.LibMcrd.Tick(Cpu, Mem);
         if (Mem != null)
