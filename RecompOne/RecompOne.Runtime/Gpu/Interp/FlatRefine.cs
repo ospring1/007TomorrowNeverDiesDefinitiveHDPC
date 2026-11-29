@@ -51,11 +51,17 @@ internal static class FlatRefine
         {
             ref var t = ref tris[i];
             if (!t.Flags.Textured || (t.A.Native && t.B.Native && t.C.Native)) continue;
+            // a large all-flat triangle is a shape the renderer put on whole pixels on purpose (the iris mask)
+            if (!t.A.Native && !t.B.Native && !t.C.Native && Span(in t) >= 120f) continue;
             Refine(ref t.A, tris);
             Refine(ref t.B, tris);
             Refine(ref t.C, tris);
         }
     }
+
+    private static float Span(in TriRecord t) =>
+        MathF.Max(MathF.Max(t.A.X, MathF.Max(t.B.X, t.C.X)) - MathF.Min(t.A.X, MathF.Min(t.B.X, t.C.X)),
+            MathF.Max(t.A.Y, MathF.Max(t.B.Y, t.C.Y)) - MathF.Min(t.A.Y, MathF.Min(t.B.Y, t.C.Y)));
 
     private static void Index(in HleVertex v, int tri)
     {

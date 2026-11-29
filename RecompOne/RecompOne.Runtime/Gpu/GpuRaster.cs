@@ -84,7 +84,7 @@ public sealed partial class Gpu
 
     private static bool IsFlatScreenFan(Span<Vert> v)
     {
-        // at least two 3D corners, all 3D corners at one depth (a corner may miss its match)
+        // all 3D corners at one depth (a corner may miss its match)
         float depth = float.NaN;
         var natives = 0;
         for (var i = 0; i < 3; i++)
@@ -93,7 +93,8 @@ public sealed partial class Gpu
             if (natives++ == 0) depth = v[i].Pw;
             else if (v[i].Pw != depth) return false;
         }
-        if (natives < (OldFan ? 3 : 2)) return false;
+        // (the corners without a match would otherwise keep sub-pixel neighbours and open slits)
+        if (natives < (OldFan ? 3 : 1)) return false;
         var w = Math.Max(v[0].X, Math.Max(v[1].X, v[2].X)) - Math.Min(v[0].X, Math.Min(v[1].X, v[2].X));
         var h = Math.Max(v[0].Y, Math.Max(v[1].Y, v[2].Y)) - Math.Min(v[0].Y, Math.Min(v[1].Y, v[2].Y));
         return w >= 120 || h >= 120;
@@ -358,6 +359,29 @@ public sealed partial class Gpu
                 v[i].Py = v[i].Y;
                 v[i].Native = v[i].Precise = v[i].PreciseW = false;
                 v[i].Transform = 0;
+            }
+            // neighbouring mask triangles leave wedges under a pixel wide between them, opening from the hole
+            // outwards, which the console's 1x raster never shows. Their outer corners lie off screen: those are
+            // pushed out a few pixels so the wedges close, while the corners on the hole's edge stay exactly
+            // where the game put them (the mask is opaque, overlaps are invisible)
+            // where it meets a corner lying on another triangle's edge on screen (a T-junction) the wedge is
+            // under a pixel too: every corner moves 3/4 of a pixel away from the triangle's centre (sub-pixel,
+            // so the hole's edge barely changes)
+            float cx = (v[0].X + v[1].X + v[2].X) / 3f, cy = (v[0].Y + v[1].Y + v[2].Y) / 3f;
+            for (var i = 0; i < 3; i++)
+            {
+                var off = v[i].X < _drawAreaLeft - 1 || v[i].X > _drawAreaLeft + 700 ||
+                          v[i].Y < _drawAreaTop - 1 || v[i].Y > _drawAreaBottom + 1;
+                if (off)
+                {
+                    v[i].X += 3 * Math.Sign(v[i].X - cx);
+                    v[i].Y += 3 * Math.Sign(v[i].Y - cy);
+                }
+                float dx = v[i].X - cx, dy = v[i].Y - cy;
+                var len = MathF.Sqrt(dx * dx + dy * dy);
+                v[i].Px = v[i].X + (len > 0f ? dx / len * 0.75f : 0f);
+                v[i].Py = v[i].Y + (len > 0f ? dy / len * 0.75f : 0f);
+                v[i].Precise = true;
             }
         }
 
