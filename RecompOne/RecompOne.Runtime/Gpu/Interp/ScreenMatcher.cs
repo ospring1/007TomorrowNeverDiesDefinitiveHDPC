@@ -731,7 +731,7 @@ internal sealed class ScreenMatcher
     private readonly float[] _rowsNow = new float[9], _rowsPrev = new float[9];
     private float _wH;
 
-    private static int CameraOf(FrameGraph graph)
+    internal static int CameraOf(FrameGraph graph)
     {
         // the transform the game's terrain projector used (exact), else the one drawing the most triangles
         var best = -1;
@@ -747,7 +747,7 @@ internal sealed class ScreenMatcher
         a.R0 == b.R0 && a.R1 == b.R1 && a.R2 == b.R2 && a.R3 == b.R3 && a.R4 == b.R4 && a.R5 == b.R5 &&
         a.R6 == b.R6 && a.R7 == b.R7 && a.R8 == b.R8 && a.TX == b.TX && a.TY == b.TY && a.TZ == b.TZ;
 
-    private static float[] Rows(in TransformRecord t, float[] rows)
+    internal static float[] Rows(in TransformRecord t, float[] rows)
     {
         rows[0] = t.R0 / 4096f; rows[1] = t.R1 / 4096f; rows[2] = t.R2 / 4096f;
         rows[3] = t.R3 / 4096f; rows[4] = t.R4 / 4096f; rows[5] = t.R5 / 4096f;
@@ -1495,7 +1495,7 @@ internal sealed class ScreenMatcher
     private static readonly bool RotationEnabled = Environment.GetEnvironmentVariable("RECOMPONE_SCREEN_NO_TURN") != "1";
 
     // maps a camera direction of frame B to frame A: S_a * U_a * U_b^T * S_b^-1 (as a column-vector matrix)
-    private static Matrix4x4 Compose(Vector3 sA, Matrix4x4 uA, Matrix4x4 uB, Vector3 sB)
+    internal static Matrix4x4 Compose(Vector3 sA, Matrix4x4 uA, Matrix4x4 uB, Vector3 sB)
     {
         // System.Numerics matrices from quaternions are row-vector (v * M); their transpose is the column form
         var a = Matrix4x4.Transpose(uA);
@@ -1510,7 +1510,7 @@ internal sealed class ScreenMatcher
 
     private static float Component(Vector3 v, int i) => i == 0 ? v.X : i == 1 ? v.Y : v.Z;
 
-    private static float Get(in Matrix4x4 m, int r, int c) => r switch
+    internal static float Get(in Matrix4x4 m, int r, int c) => r switch
     {
         0 => c == 0 ? m.M11 : c == 1 ? m.M12 : m.M13,
         1 => c == 0 ? m.M21 : c == 1 ? m.M22 : m.M23,
@@ -1534,7 +1534,7 @@ internal sealed class ScreenMatcher
     }
 
     // camera matrix (rows) -> orientation and row scales
-    private static bool Orthonormal(float[] r, out Quaternion q, out Vector3 scale)
+    internal static bool Orthonormal(float[] r, out Quaternion q, out Vector3 scale)
     {
         q = Quaternion.Identity;
         var r0 = new Vector3(r[0], r[1], r[2]);

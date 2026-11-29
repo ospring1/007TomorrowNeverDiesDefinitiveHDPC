@@ -2,6 +2,14 @@ namespace RecompOne.Runtime.Hle;
 
 public static class GpuHle
 {
+    // ---- present warp (frame generation by reprojection) ----
+    // When set, the presented picture is reprojected: each output pixel (x, y in the drawn frame's 1x
+    // coordinates) samples the frame at PresentWarp * (x, y, 1) (row-major 3x3 homography). The
+    // interpolation backend sets it for frames between two game frames: the newest game frame, turned to
+    // the camera of that moment.
+    public static volatile bool PresentWarpOn;
+    public static readonly float[] PresentWarp = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+
     public static bool Active { get; set; }
     public static IGpuBackend? Backend { get; set; }
 

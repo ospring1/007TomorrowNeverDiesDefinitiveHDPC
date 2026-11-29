@@ -617,6 +617,7 @@ public sealed class InterpBackend : IGpuBackend
     {
         {
             while (_ready.Count > 0) Admit(_ready.Dequeue());
+            Hle.GpuHle.PresentWarpOn = false;
             if (_timeline.Count == 0) return false;
             
             if (!Interp.Enabled)
@@ -658,6 +659,24 @@ public sealed class InterpBackend : IGpuBackend
             
             if (previous != _pairPrevious || current != _pairCurrent) Pair(previous, current);
             
+            if (WarpPresent)
+            {
+                // frame generation by reprojection: the newest game frame, drawn exactly as the game drew it,
+                // turned to the camera of this moment (between the two frames' cameras)
+                var warped = weight < 1f && SetWarp(previous, current, weight);
+                Hle.GpuHle.PresentWarpOn = warped;
+                if (current != _shownGraph || _shownWeight != 1f || _shownPrevious != null)
+                {
+                    fresh |= !current.Uploaded;
+                    Replay(current, null, 1f);
+                    _shownGraph = current;
+                    _shownPrevious = null;
+                    _shownWeight = 1f;
+                }
+                Stats.Interpolated++;
+                return true;
+            }
+
             if (!_pairReady)
                 return weight > 0f || current.Uploaded ? Show(current, null, 1f, ref fresh) : Show(previous, null, 1f, ref fresh);
             
@@ -677,6 +696,57 @@ public sealed class InterpBackend : IGpuBackend
         }
     }
     
+    // RECOMPONE_PRESENT_WARP=1: frames between game frames are the newest game frame reprojected (rotation)
+    private static readonly bool WarpPresent = Environment.GetEnvironmentVariable("RECOMPONE_PRESENT_WARP") == "1";
+    private readonly float[] _warpRowsA = new float[9], _warpRowsB = new float[9];
+
+    // the homography taking a pixel seen by the camera at weight t (between previous and current) to where
+    // that direction is in the current frame: K * S_b * U_b * U_t^T * S_b^-1 * K^-1, in absolute video memory
+    // coordinates (each frame's projection centre: OFX, and OFY within its half plus the half's top)
+    private bool SetWarp(FrameGraph previous, FrameGraph current, float weight)
+    {
+        var ia = ScreenMatcher.CameraOf(previous);
+        var ib = ScreenMatcher.CameraOf(current);
+        if (ia < 0 || ib < 0) return false;
+        var ta = previous.Transforms[ia];
+        var tb = current.Transforms[ib];
+        if (tb.H <= 0) return false;
+        if (!ScreenMatcher.Orthonormal(ScreenMatcher.Rows(ta, _warpRowsA), out var qa, out _) ||
+            !ScreenMatcher.Orthonormal(ScreenMatcher.Rows(tb, _warpRowsB), out var qb, out var sb)) return false;
+        var dot = System.Numerics.Quaternion.Dot(qa, qb);
+        if (MathF.Abs(dot) < 0.86f) return false; // a cut: nothing to turn between
+        if (dot < 0f) qa = System.Numerics.Quaternion.Negate(qa);
+        var qt = System.Numerics.Quaternion.Slerp(qa, qb, weight);
+        var m = ScreenMatcher.Compose(sb, System.Numerics.Matrix4x4.CreateFromQuaternion(qb),
+            System.Numerics.Matrix4x4.CreateFromQuaternion(qt), sb);
+
+        float h = tb.H;
+        var cx = tb.OFX / 65536f + (current.HasTarget ? current.TargetX : 0);
+        var cy = tb.OFY / 65536f % 240f + (current.HasTarget ? current.TargetY : 0);
+        // K * M * K^-1 with K = [[h, 0, cx], [0, h, cy], [0, 0, 1]]
+        Span<float> mm = stackalloc float[9];
+        for (var r = 0; r < 3; r++)
+        for (var c = 0; c < 3; c++)
+            mm[r * 3 + c] = ScreenMatcher.Get(m, r, c);
+        // M * K^-1: columns 0,1 divided by h, column 2 = m2 - (m0*cx + m1*cy)/h
+        Span<float> a = stackalloc float[9];
+        for (var r = 0; r < 3; r++)
+        {
+            a[r * 3 + 0] = mm[r * 3 + 0] / h;
+            a[r * 3 + 1] = mm[r * 3 + 1] / h;
+            a[r * 3 + 2] = mm[r * 3 + 2] - (mm[r * 3 + 0] * cx + mm[r * 3 + 1] * cy) / h;
+        }
+        // K * a
+        var w = Hle.GpuHle.PresentWarp;
+        for (var c = 0; c < 3; c++)
+        {
+            w[0 + c] = h * a[0 + c] + cx * a[6 + c];
+            w[3 + c] = h * a[3 + c] + cy * a[6 + c];
+            w[6 + c] = a[6 + c];
+        }
+        return true;
+    }
+
     private bool Show(FrameGraph graph, FrameGraph? previous, float weight, ref bool fresh)
     {
         if (graph == _shownGraph && weight == _shownWeight) return false;
@@ -866,6 +936,7 @@ public sealed class InterpBackend : IGpuBackend
             
             Stats.Settles++;
             while (_ready.Count > 0) Admit(_ready.Dequeue());
+            Hle.GpuHle.PresentWarpOn = false;
             Catch();
         }
     }
@@ -879,6 +950,7 @@ public sealed class InterpBackend : IGpuBackend
         lock (_gate)
         {
             while (_ready.Count > 0) Admit(_ready.Dequeue());
+            Hle.GpuHle.PresentWarpOn = false;
             Catch();
             
             if (!_recording.IsEmpty)

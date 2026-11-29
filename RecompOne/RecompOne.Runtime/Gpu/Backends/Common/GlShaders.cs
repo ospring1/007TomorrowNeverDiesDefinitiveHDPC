@@ -21,9 +21,18 @@ internal static class GlShaders
                                     uniform vec2 uOrigin;
                                     uniform vec2 uSize;
                                     uniform vec2 uTexSize;
+                                    uniform mat3 uWarp;
+                                    uniform int uWarpOn;
                                     out vec4 oColor;
                                     void main() {
-                                        vec2 t = (uOrigin + vUv * uSize) / uTexSize;
+                                        vec2 p = uOrigin + vUv * uSize;
+                                        if (uWarpOn != 0) {
+                                            // reprojection: where this pixel's direction was in the drawn frame
+                                            vec3 q = uWarp * vec3(p, 1.0);
+                                            p = q.xy / max(q.z, 1e-4);
+                                            p = clamp(p, uOrigin + 0.5, uOrigin + uSize - 0.5);
+                                        }
+                                        vec2 t = p / uTexSize;
                                         oColor = vec4(texture(uVram, t).rgb, 1.0);
                                     }
                                     """;

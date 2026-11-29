@@ -101,6 +101,7 @@ public sealed class GlCore : IGpuBackend
     private int _uTexWindow, _uBlend, _uBlendOpaque, _uSetMask, _uCheckMask, _uPosBias, _uFbInv, _uTrueColor;
     private int _uRepRect, _uRepClutCount;
     private int _uPresentOrigin, _uPresentSize, _uPresentTexSize, _uPresent24Origin, _uPresent24Size;
+    private int _uPresentWarp = -1, _uPresentWarpOn = -1;
 
     public bool Ready { get; private set; }
 
@@ -181,6 +182,8 @@ public sealed class GlCore : IGpuBackend
         }
 
         _uPresentOrigin = _gl.GetUniformLocation(_progPresent, "uOrigin");
+        _uPresentWarp = _gl.GetUniformLocation(_progPresent, "uWarp");
+        _uPresentWarpOn = _gl.GetUniformLocation(_progPresent, "uWarpOn");
         _uPresentSize = _gl.GetUniformLocation(_progPresent, "uSize");
         _uPresentTexSize = _gl.GetUniformLocation(_progPresent, "uTexSize");
         _gl.UseProgram(_progPresent);
@@ -1536,12 +1539,37 @@ public sealed class GlCore : IGpuBackend
             _gl.Uniform2(_uPresentOrigin, (float)(dispX - src.X + marginOff), dispY - src.Y);
             _gl.Uniform2(_uPresentSize, (float)w1x, h1x);
             _gl.Uniform2(_uPresentTexSize, (float)src.Wide1x, src.H);
+            var warp = GpuHle.PresentWarpOn && !stretch;
+            if (_uPresentWarpOn >= 0) _gl.Uniform1(_uPresentWarpOn, warp ? 1 : 0);
+            if (warp && _uPresentWarp >= 0)
+            {
+                // the warp is in absolute video memory coordinates; the shader works in the target's texture
+                // coordinates (x_rt = x - rt.X + rt.Origin, y_rt = y - rt.Y): conjugate by that translation
+                var warpAbs = GpuHle.PresentWarp;
+                float ox = src.X - src.Origin, oy = src.Y;
+                Span<float> m = stackalloc float[9];
+                // W_rt = T(-o) * W * T(o): rows of W act on (x + ox, y + oy, 1), then the result is moved back
+                for (var r = 0; r < 3; r++)
+                {
+                    m[r * 3 + 0] = warpAbs[r * 3 + 0];
+                    m[r * 3 + 1] = warpAbs[r * 3 + 1];
+                    m[r * 3 + 2] = warpAbs[r * 3 + 0] * ox + warpAbs[r * 3 + 1] * oy + warpAbs[r * 3 + 2];
+                }
+                for (var c = 0; c < 3; c++)
+                {
+                    m[0 + c] -= ox * m[6 + c];
+                    m[3 + c] -= oy * m[6 + c];
+                }
+                // GLSL mat3 is column-major: transpose on upload
+                fixed (float* ptr = m) _gl.UniformMatrix3(_uPresentWarp, 1, true, ptr);
+            }
         }
         else
         {
             _gl.Uniform2(_uPresentOrigin, (float)dispX, dispY);
             _gl.Uniform2(_uPresentSize, (float)w, h);
             _gl.Uniform2(_uPresentTexSize, (float)VramShadow.Width, VramShadow.Height);
+            if (_uPresentWarpOn >= 0) _gl.Uniform1(_uPresentWarpOn, 0);
         }
 
         // while a mission starts (wide space just switched on, nothing 3D drawn yet) the display may still point
