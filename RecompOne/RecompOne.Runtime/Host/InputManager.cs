@@ -592,10 +592,18 @@ public static unsafe class InputManager
     }
 
     // ---- digital look: mouse and controller sticks as d-pad presses (games without analog support) ----
-    private static Vector2 _mouseVec;
+    // The game reads the pad once per frame (20 Hz here). Motion is counted in "frames of press": the mouse
+    // adds its raw pixels (no smoothing) as they arrive, a stick adds its deflection per frame. A button is
+    // down while the running total for the current frame reaches one press; at each new frame the press is
+    // paid off and the rest carries over. The state at the moment the game reads the pad therefore includes
+    // all motion up to that moment (no extra frame of delay).
+    private static Vector2 _mousePixels;          // raw mouse motion since the current game frame started
     private static long _pulseFrame = -1;
-    private static float _accX, _accY;
+    private static float _accX, _accY;            // carried over from earlier frames, in presses
+    private static float _lastX, _lastY;          // the current frame's total so far
     private static ushort _pulseBits;
+    private static long _frameTicks;
+    private static double _frameMs = 50.0;        // measured length of a game frame
 
     private static void ApplyDigitalLook(ref GameInput input)
     {
@@ -603,14 +611,29 @@ public static unsafe class InputManager
         if (!look.Active || !look.Digital) return;
         if (_macroActive != null || _macroQueue.Count > 0)
         {
-            _mouseVec = Vector2.Zero;
+            _mousePixels = Vector2.Zero;
+            _accX = _accY = 0f;
             return;
         }
 
         var aiming = (input.State & look.AimButton) == 0; // active low
-        var mouse = _mouseVec;
-        _mouseVec = Vector2.Zero;
-        if (!aiming) mouse.Y = 0f;
+
+        var frame = Hardware.Controller.GameFrame;
+        if (frame != _pulseFrame)
+        {
+            // the previous frame ended (the game read the pad): pay off what was pressed, keep the rest
+            var now = System.Diagnostics.Stopwatch.GetTimestamp();
+            if (_frameTicks != 0)
+            {
+                var ms = (now - _frameTicks) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                if (ms is > 10.0 and < 200.0) _frameMs += (ms - _frameMs) * 0.2;
+            }
+            _frameTicks = now;
+            _pulseFrame = frame;
+            _accX = Carry(_lastX, (_pulseBits & (Hardware.Controller.Right | Hardware.Controller.Left)) != 0);
+            _accY = Carry(_lastY, (_pulseBits & (Hardware.Controller.Down | Hardware.Controller.Up)) != 0);
+            _mousePixels = Vector2.Zero;
+        }
 
         float Dz(byte b)
         {
@@ -620,45 +643,37 @@ public static unsafe class InputManager
             return MathF.Sign(d) * Math.Clamp((a - look.PadDeadzone) / (1f - look.PadDeadzone), 0f, 1f);
         }
 
+        // mouse pixels -> presses: Sensitivity presses per pixel/ms over one game frame
+        var mouse = _mousePixels / (float)_frameMs;
+        if (!aiming) mouse.Y = 0f;
         var (lx, ly, rx, ry) = input.Sticks;
-        // left stick: like the d-pad (walk/turn, or the sight while aiming); right stick: the sight while
-        // aiming, turning otherwise
-        // right stick: turning only (the sight is the mouse's and the left stick's)
+        // left stick: like the d-pad (walk/turn, or the sight while aiming); right stick: turning only
         var x = mouse.X + Dz(lx) + (aiming ? 0f : Dz(rx));
-        // the game's sight follows the d-pad like a flight stick (Up lowers it): the mouse and the right
-        // stick move it the way they are pushed, the left stick keeps the game's own convention
+        // the game's sight follows the d-pad like a flight stick (Up lowers it): the mouse moves it the way
+        // it is pushed, the left stick keeps the game's own convention
         var y = -mouse.Y + Dz(ly);
-        x = Math.Clamp(x, -1f, 1f);
-        y = Math.Clamp(y, -1f, 1f);
 
-        // one decision per game frame (the pad is read once per frame): pressed for a share of the frames
-        // equal to the deflection, so slow motion turns slowly and fast motion keeps the button down
-        var frame = Hardware.Controller.GameFrame;
-        if (frame != _pulseFrame)
-        {
-            _pulseFrame = frame;
-            _pulseBits = 0;
-            Step(ref _accX, x, Hardware.Controller.Right, Hardware.Controller.Left);
-            Step(ref _accY, y, Hardware.Controller.Down, Hardware.Controller.Up);
-        }
+        _lastX = Total(_accX, x);
+        _lastY = Total(_accY, y);
+        _pulseBits = 0;
+        if (MathF.Abs(_lastX) >= 1f) _pulseBits |= _lastX > 0 ? Hardware.Controller.Right : Hardware.Controller.Left;
+        if (MathF.Abs(_lastY) >= 1f) _pulseBits |= _lastY > 0 ? Hardware.Controller.Down : Hardware.Controller.Up;
         input.State &= (ushort)~_pulseBits;
 
-        static void Step(ref float acc, float value, ushort positive, ushort negative)
+        // a change of direction starts fresh; nothing piles up beyond one press
+        static float Total(float carried, float value)
         {
-            if (MathF.Abs(value) < 0.001f)
-            {
-                acc = 0f;
-                return;
-            }
-            // a change of direction starts fresh
-            if (MathF.Sign(acc) != 0 && MathF.Sign(acc) != MathF.Sign(value)) acc = 0f;
-            acc += value;
-            if (MathF.Abs(acc) < 1f) return;
-            acc -= MathF.Sign(acc);
-            _pulseBits |= value > 0 ? positive : negative;
+            if (MathF.Abs(value) < 0.001f) return carried;
+            if (MathF.Sign(carried) != 0 && MathF.Sign(carried) != MathF.Sign(value)) carried = 0f;
+            return Math.Clamp(carried + value, -2f, 2f);
+        }
+
+        static float Carry(float total, bool pressed)
+        {
+            if (pressed) total -= MathF.Sign(total);
+            return Math.Clamp(total, -0.999f, 0.999f);
         }
     }
-
     private static void ApplyMouseLook(ref GameInput input)
     {
         var now = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -693,6 +708,14 @@ public static unsafe class InputManager
 
         if (turning) delta.Y = 0f;
         if (turning) delta *= look.TurnSensitivity / Math.Max(0.01f, look.Sensitivity);
+        if (look.Digital)
+        {
+            // raw motion, scaled, straight to the d-pad presses (no smoothing: no added delay)
+            var raw = delta * look.Sensitivity;
+            if (look.InvertY) raw.Y = -raw.Y;
+            _mousePixels += raw;
+            return;
+        }
         // pixels per millisecond, smoothed with a short time constant so a 20 fps game still sees the motion
         var instant = delta / (float)dtMs;
         var alpha = (float)(1.0 - Math.Exp(-dtMs / Math.Max(1.0, look.SmoothingMs)));
@@ -706,13 +729,6 @@ public static unsafe class InputManager
             if (MathF.Abs(value) < 0.002f) return 0x80;
             var mag = Math.Clamp(deadzone + MathF.Abs(value) * (1f - deadzone), 0f, 1f);
             return (byte)Math.Clamp(128 + MathF.Sign(value) * mag * 127f, 0f, 255f);
-        }
-
-        if (look.Digital)
-        {
-            // turned into d-pad presses later, together with the controller sticks
-            _mouseVec = v;
-            return;
         }
 
         var x = Axis(v.X, look.StickDeadzone);
