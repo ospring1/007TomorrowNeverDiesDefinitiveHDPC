@@ -165,10 +165,13 @@ internal static class FlatRefine
             v.Y = solved.Y;
         }
         v.Camera = solved.Camera;
+        v.Native = true;
+        v.Transform = solved.Transform;
+        // for the reprojection only the 3D point is wanted: the depth the texture is drawn with stays the
+        // game's (a guessed depth on fans such as the sky dome bent the texture into star shapes)
+        if (ForReprojection) return;
         v.Depth = solved.Depth;
         v.Z = solved.Z;
         v.HasGteZ = true;
-        v.Native = true;
-        v.Transform = solved.Transform;
     }
 }
