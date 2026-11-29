@@ -83,6 +83,14 @@ O `launch.cfg` aceita linhas `CHAVE=VALOR`, lidas antes de o jogo iniciar. As ch
   - pasta launcher estável;
   - métricas automáticas no scratchpad (`seams.py` para frestas, `flicker2.py`/`jitter.py` para tremida, `motion.py` para suavidade do giro).
 
+### Controles
+
+| Bug | Causa | Solução |
+|---|---|---|
+| Com W ou S apertado, 1/2 não trocavam de arma | A macro toca Cima/Baixo segurando Triângulo; com o direcional já pressionado o jogo não via o toque | Enquanto uma macro roda ela controla o direcional (W/S/setas ignorados por ~0,5 s) |
+| Céu preto ao mirar muito para cima | O jogo só monta o céu para a inclinação que ele permite | Limite vertical da mira nativa +400 |
+| Mouse não girava com a mira fechada após a mira nativa | O jogo recalcula o ângulo pelo corpo a cada quadro | Mira nativa só com a mira aberta |
+
 ## Bugs e problemas ainda abertos
 
 1. **Tremida do cenário com a câmera lenta a 240 Hz**, em montanha, chão, céu e árvores.
