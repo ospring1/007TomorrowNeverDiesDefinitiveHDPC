@@ -447,7 +447,7 @@ internal sealed class ScreenMatcher
         if (v.Native)
         {
             if (slot <= 0) _slotOfSerial.TryGetValue(v.Transform, out slot);
-            if (FixedSlot(slot)) return Vector2.Zero;
+            if (FixedSlot(slot) || IsHeld(slot)) return Vector2.Zero;
             // a piece moving on its own (character, object): along its own pose, as one piece
             if (IsObject(slot) && ObjectShift(slot, weight, out var piece)) return piece;
             var c = v.Camera;
@@ -456,7 +456,9 @@ internal sealed class ScreenMatcher
             else if (IsSky(slot)) at = _rigid.DirectionAtWeight(c, weight);
             else at = _rigid.AtWeight(c, weight);
             // a corner that would come up to the camera (half its depth or closer): turned only
-            if (at.Z < c.Z * 0.5f) at = _rigid.DirectionAtWeight(c, weight);
+            // a corner coming up to (or behind) the camera keeps at least half its depth: continuous, so
+            // neighbouring corners never part (switching to a turn-only move for some of them tore the ground)
+            if (at.Z < c.Z * 0.5f) at.Z = c.Z * 0.5f;
             if (at.Z > 16f && c.Z > 1f)
             {
                 var d = new Vector2(_h0 * (at.X / at.Z - c.X / c.Z), _h0 * (at.Y / at.Z - c.Y / c.Z));
@@ -466,7 +468,7 @@ internal sealed class ScreenMatcher
         // a flat corner of an object's triangle: with its object
         if (!v.Native && owner > 0)
         {
-            if (FixedSlot(owner)) return Vector2.Zero;
+            if (FixedSlot(owner) || IsHeld(owner)) return Vector2.Zero;
             if (IsObject(owner) && ObjectShift(owner, weight, out var withObject)) return withObject;
             if (IsObject(owner) && _slotCentre.Length > owner && _slotCentre[owner].Z > 1f)
             {
@@ -498,6 +500,10 @@ internal sealed class ScreenMatcher
 
     private bool[] _slotSky = [];
 
+    private bool[] _slotHeld = [];
+
+    private bool IsHeld(int slot) => slot > 0 && slot < _slotHeld.Length && _slotHeld[slot];
+
     private bool IsSky(int slot) => slot > 0 && slot < _slotSky.Length && _slotSky[slot];
 
     private bool IsObject(int slot) => slot > 0 && slot < _slotObject.Length && _slotObject[slot];
@@ -515,6 +521,8 @@ internal sealed class ScreenMatcher
         Array.Clear(_slotObject, 0, slots);
         if (_slotSky.Length < slots) _slotSky = new bool[slots];
         Array.Clear(_slotSky, 0, slots);
+        if (_slotHeld.Length < slots) _slotHeld = new bool[slots];
+        Array.Clear(_slotHeld, 0, slots);
         if (current.Transforms.Count > 0)
         {
             var t = current.Transforms[0];
@@ -543,7 +551,7 @@ internal sealed class ScreenMatcher
         {
             if (_slotTris[slot] is not { Count: > 0 } list) continue;
             _dx.Clear(); _dy.Clear(); _dz.Clear();
-            int fit = 0, all = 0, turnOnly = 0;
+            int fit = 0, all = 0, turnOnly = 0, still = 0;
             foreach (var i in list)
             {
                 var s = _source[i];
@@ -553,6 +561,9 @@ internal sealed class ScreenMatcher
                 Measure(now[i].C, before[s].C);
             }
             if (all < 3) continue;
+            // held by the camera (unchanged relative to it while the camera moves: a cloud layer, the player's
+            // weapon): stays where it was drawn
+            if (still * 2 > all && !(_rigid.Rotation.W > 0.99999f && _rigid.Translation.Length() < 2f)) { _slotHeld[slot] = true; continue; }
             // held by the camera and only turned with it (the sky dome): rotation only
             if (turnOnly * 2 > all && turnOnly > fit) { _slotSky[slot] = true; continue; }
             // scenery: drawn with the scenery camera's own rotation (terrain pieces, rocks, static props) and
@@ -566,6 +577,7 @@ internal sealed class ScreenMatcher
             {
                 if (!n.Native || !p.Native || !(n.Camera.Z > 1f) || !(p.Camera.Z > 1f)) return;
                 all++;
+                if (Vector3.Distance(p.Camera, n.Camera) <= MathF.Max(2f, n.Camera.Z * 0.002f)) still++;
                 if (_rigid.Explains(p.Camera, n.Camera)) fit++;
                 else if (_rigid.ExplainsTurn(p.Camera, n.Camera)) turnOnly++;
                 var d = n.Camera - p.Camera;
@@ -582,7 +594,12 @@ internal sealed class ScreenMatcher
             for (var slot = 1; slot < slots; slot++)
             {
                 var r = Root(slot);
-                if (moving[r] && _modelParts[r] >= 2 && !WorldSlot(slot)) _slotObject[slot] = true;
+                if (moving[r] && _modelParts[r] >= 2 && !WorldSlot(slot))
+                {
+                    _slotObject[slot] = true;
+                    _slotHeld[slot] = false; // one rule for the whole character
+                    _slotSky[slot] = false;
+                }
             }
         }        if (ReprojectLog)
             Console.WriteLine($"[rigid] pairs={_rigid.Count} rot={2 * MathF.Acos(Math.Clamp(MathF.Abs(_rigid.Rotation.W), 0f, 1f)) * 2048f / MathF.PI:F1}u t={_rigid.Translation} objects={_slotObject.Take(slots).Count(b => b)}");
