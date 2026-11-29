@@ -22,6 +22,7 @@ public static class NativeAim
     // (times the "aim sensitivity" setting)
     private static readonly float BaseUnitsPerPixel = EnvFloat("TND_YAW_SCALE", 0.75f);
     private static float UnitsPerPixel => BaseUnitsPerPixel * MouseLook.AimSensitivity.Value;
+    private static readonly bool NativePitch = Environment.GetEnvironmentVariable("TND_NATIVE_PITCH") != "0";
     private static readonly bool Disabled = Environment.GetEnvironmentVariable("TND_NATIVE_YAW") == "0";
     private static float _rest, _pitchRest;
     // the sight's tilt limits (the game's own W/S reach the floor at about -450)
@@ -39,6 +40,7 @@ public static class NativeAim
         var overlay = RecompOne.Runtime.Dispatch.Dispatcher.LastOverlayName;
         var on = !Disabled && MouseLook.Settings.Active && YawByLevel.TryGetValue(overlay, out var address);
         MouseLook.NativeYaw = on;
+        MouseLook.NativePitch = on && NativePitch;
         var pixels = MouseLook.TakeYaw();
         if (!on || RecompOne.Runtime.Runtime.Mem is not { } mem) return;
         address = YawByLevel[overlay];
@@ -52,9 +54,6 @@ public static class NativeAim
         if (whole == 0) return;
         var yaw = mem.ReadU16(address) & 0xFFF;
         mem.WriteU16(address, (ushort)((yaw + whole) & 0xFFF));
-    }
-
-    private static void ApplyPitch(RecompOne.Runtime.Memory.IMemory mem, uint address, float pixels)
     {
         // mouse down (positive) looks down: the pitch decreases
         var units = -pixels * UnitsPerPixel + _pitchRest;

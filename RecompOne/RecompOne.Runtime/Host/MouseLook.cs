@@ -72,6 +72,8 @@ public sealed class MouseLook
     // While NativeYaw is set (by the game, e.g. only in gameplay), horizontal mouse motion is not turned into
     // d-pad presses but collected here (scaled pixels); the game patch takes it once per game frame.
     public static volatile bool NativeYaw;
+    // the game also takes the vertical motion natively (otherwise it goes through the d-pad)
+    public static volatile bool NativePitch;
     private static float _yawPixels;
     private static readonly object YawGate = new();
 

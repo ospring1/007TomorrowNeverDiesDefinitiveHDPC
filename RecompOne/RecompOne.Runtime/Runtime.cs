@@ -275,6 +275,8 @@ public static class Runtime
     // RECOMPONE_RAM_DUMP=dir (diagnostics): F9 writes main RAM to dir/ramNN.bin at the next frame
     private static readonly string? RamDumpDir = Environment.GetEnvironmentVariable("RECOMPONE_RAM_DUMP");
     private static bool _ramKeyWas;
+    private static readonly bool PadLog = Environment.GetEnvironmentVariable("RECOMPONE_PAD_LOG") == "1";
+    private static ushort _lastPad = 0xFFFF;
     private static int _ramDumps;
 
     private static void RamDump()
@@ -309,6 +311,12 @@ public static class Runtime
         Hardware.Controller.GameFrame++;
         FrameStart?.Invoke();
         if (RamDumpDir != null) RamDump();
+        // RECOMPONE_PAD_LOG=1 (diagnostics): the pad state the game reads, whenever it changes
+        if (PadLog && Hardware.Controller.State != _lastPad)
+        {
+            _lastPad = Hardware.Controller.State;
+            Console.WriteLine($"[pad] frame={Hardware.Controller.GameFrame} state=0x{(ushort)~_lastPad:X4}");
+        }
         Sdk.LibCd.Tick();
         if (Cpu != null && Mem != null) Sdk.LibMcrd.Tick(Cpu, Mem);
         if (Mem != null)
