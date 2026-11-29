@@ -685,7 +685,7 @@ public sealed class InterpBackend : IGpuBackend
             
             if (!previous.Uploaded) Replay(previous, null, 1f);
             fresh |= !current.Uploaded;
-            _transforms.Build(current, previous, weight);
+            if (!Reproject) _transforms.Build(current, previous, weight);
             Hle.GpuHle.Hold();
             Replay(current, previous, weight);
             DrawMarker(current, weight);
