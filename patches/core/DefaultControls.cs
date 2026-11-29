@@ -94,8 +94,9 @@ public static class DefaultControls
             Unless = unless,
             Steps =
             [
-                // Triangle and Right together: the item list opens without the weapon list showing first
-                ((ushort)(Controller.Triangle | Controller.Right), 120),
+                // Triangle and Left together: the item list (the left tab; weapons are the right one) opens
+                // without the weapon list showing first
+                ((ushort)(Controller.Triangle | Controller.Left), 120),
                 (Controller.Triangle, 110),
                 ((ushort)(Controller.Triangle | direction), 120),
                 (Controller.Triangle, 110)
