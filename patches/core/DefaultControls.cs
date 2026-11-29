@@ -65,6 +65,8 @@ public static class DefaultControls
             AimButton = Controller.R1,
             // original controls: A/D move the sight sideways while aiming (like the arrow keys)
             OriginalAimStrafeTurns = true,
+            // W / stick up raise the sight while aiming (the game would lower it)
+            FlipAimVertical = Environment.GetEnvironmentVariable("TND_AIM_FLIGHT") != "1",
             // while aiming WASD / arrows / strafe do not move or lean the sight (Q/E still lean)
             AimBlockedButtons = (ushort)(Controller.Up | Controller.Down | Controller.Left | Controller.Right | Controller.L2 | Controller.R2)
         };

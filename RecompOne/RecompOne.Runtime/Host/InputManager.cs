@@ -140,6 +140,7 @@ public static unsafe class InputManager
         var state = PollKeyboard();
         ApplyMouseLook(ref state);
         PollGamepads(ref state);
+        FlipAimVertical(ref state);
         ApplyDigitalLook(ref state);
         // RECOMPONE_STICK_TEST=lx,ly,rx,ry (diagnostics): hold the sticks at these values
         if (StickTest is { } st) state.Sticks = st;
@@ -610,6 +611,21 @@ public static unsafe class InputManager
         lock (_lookGate) _lookHasPos = false;
     }
 
+    // while aiming, Up/Down are swapped (keyboard W/S, controller d-pad and left stick): the game moves the
+    // sight like a flight stick (Up lowers it), PC players expect Up to raise it
+    private static void FlipAimVertical(ref GameInput input)
+    {
+        var look = MouseLook.Settings;
+        if (!look.Enabled || !look.FlipAimVertical || (input.State & look.AimButton) != 0) return;
+        // Triangle + Up/Down switches weapon or item: not the sight
+        if ((input.State & Controller.Triangle) == 0) return;
+        var up = (input.State & Controller.Up) == 0;
+        var down = (input.State & Controller.Down) == 0;
+        input.State |= (ushort)(Controller.Up | Controller.Down);
+        if (up) input.State = (ushort)(input.State & ~Controller.Down);
+        if (down) input.State = (ushort)(input.State & ~Controller.Up);
+    }
+
     // ---- digital look: mouse and controller sticks as d-pad presses (games without analog support) ----
     // The game reads the pad once per frame (20 Hz here). Motion is counted in "frames of press": the mouse
     // adds its raw pixels (no smoothing) as they arrive, a stick adds its deflection per frame. A button is
@@ -672,7 +688,8 @@ public static unsafe class InputManager
         var x = mouse.X + Dz(lx) + (aiming ? 0f : Dz(rx));
         // the game's sight follows the d-pad like a flight stick (Up lowers it): the mouse moves it the way
         // it is pushed, the left stick keeps the game's own convention
-        var y = -mouse.Y + Dz(ly);
+        // (the left stick's own d-pad presses were flipped already while aiming: same direction here)
+        var y = -mouse.Y + (aiming && look.FlipAimVertical ? -Dz(ly) : Dz(ly));
 
         _lastX = Total(_accX, x);
         _lastY = Total(_accY, y);
