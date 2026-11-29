@@ -730,7 +730,10 @@ public static unsafe class InputManager
         var held = !freed && MouseLookHeld();
         // outside the hold, optional horizontal-only mouse turning
         var turning = !freed && !held && look.Active && look.IdleTurn && _gameInput && _keyboard != null;
-        SetLookCapture((held || turning) && look.CaptureCursor);
+        // original controls: the cursor is held too while playing, so a click is never taken by the interface
+        // (that let go of every button: firing closed the sight)
+        var original = !freed && look.Enabled && MouseLook.OriginalControls.Value && _gameInput && _keyboard != null;
+        SetLookCapture((held || turning || original) && look.CaptureCursor);
         if (!(held || turning) || dtMs <= 0.0 || dtMs > 250.0)
         {
             _lookVelocity = Vector2.Zero;
