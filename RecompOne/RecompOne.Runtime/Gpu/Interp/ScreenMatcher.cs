@@ -378,62 +378,78 @@ internal sealed class ScreenMatcher
         if (!tri.A.Native && !tri.B.Native && !tri.C.Native)
         {
             if (_fixedTri[index] || Sprite(in tri)) return true;
-            if (_rot)
-            {
-                TurnOnly(ref moved.A, weight);
-                TurnOnly(ref moved.B, weight);
-                TurnOnly(ref moved.C, weight);
-            }
-            return true;
         }
 
-        var sum = Vector2.Zero;
-        var count = 0;
-        var ok = Corner3D(ref moved.A, tri.Transform, weight, ref sum, ref count) &
-                 Corner3D(ref moved.B, tri.TransformB, weight, ref sum, ref count) &
-                 Corner3D(ref moved.C, tri.TransformC, weight, ref sum, ref count);
-        // a corner that cannot be moved (at or behind the camera), or a triangle blown up by the move:
-        // the triangle as the game drew it (never stretched across the screen)
-        if (!ok || count == 0 || Size(in moved) > MathF.Max(Size(in tri) * 3f, Size(in tri) + 64f))
+        // every corner moves by the displacement of its screen position, computed once per frame and weight:
+        // corners shared by neighbouring triangles (same position) always move alike, so no slits open
+        if (_vertexFrame != _current || _vertexWeight != weight)
         {
-            // the camera turn alone (no depth needed): close to its neighbours, no gap
-            moved = tri;
-            TurnOnly(ref moved.A, weight);
-            TurnOnly(ref moved.B, weight);
-            TurnOnly(ref moved.C, weight);
-            return true;
+            _vertexShift.Clear();
+            _vertexFrame = _current;
+            _vertexWeight = weight;
         }
-        var mean = sum / count;
-        if (!tri.A.Native) { moved.A.X += mean.X; moved.A.Y += mean.Y; }
-        if (!tri.B.Native) { moved.B.X += mean.X; moved.B.Y += mean.Y; }
-        if (!tri.C.Native) { moved.C.X += mean.X; moved.C.Y += mean.Y; }
+        // the object a triangle belongs to (its first 3D corner's piece): its flat corners move with it
+        var owner = 0;
+        if (tri.A.Native) owner = OwnerOf(in tri.A, tri.Transform);
+        if (owner == 0 && tri.B.Native) owner = OwnerOf(in tri.B, tri.TransformB);
+        if (owner == 0 && tri.C.Native) owner = OwnerOf(in tri.C, tri.TransformC);
+        Move(ref moved.A, tri.Transform, owner, weight);
+        Move(ref moved.B, tri.TransformB, owner, weight);
+        Move(ref moved.C, tri.TransformC, owner, weight);
         InterpDiag.WorldTris++;
         return true;
     }
 
-    // a 3D corner: scenery fixed in the world, a character as one piece, other objects along their own motion
-    private bool Corner3D(ref HleVertex v, int slot, float weight, ref Vector2 sum, ref int count)
+    private readonly Dictionary<(int, int), Vector2> _vertexShift = new();
+    private FrameGraph? _vertexFrame;
+    private float _vertexWeight = float.NaN;
+    private const float MaxShift = 400f;
+
+    private int OwnerOf(in HleVertex v, int slot)
     {
-        if (!v.Native) return true;
         if (slot <= 0) _slotOfSerial.TryGetValue(v.Transform, out slot);
+        return slot > 0 && !WorldSlot(slot) && !World(in v) ? slot : 0;
+    }
+
+    private void Move(ref HleVertex v, int slot, int owner, float weight)
+    {
+        var key = (BitConverter.SingleToInt32Bits(v.X), BitConverter.SingleToInt32Bits(v.Y));
+        if (!_vertexShift.TryGetValue(key, out var shift))
+        {
+            shift = ShiftOf(v, slot, owner, weight);
+            _vertexShift[key] = shift;
+        }
+        v.X += shift.X;
+        v.Y += shift.Y;
+    }
+
+    // a corner's displacement: scenery reprojected through the in-between camera; an object's piece by its
+    // centre's path relative to the camera; flat corners and anything that cannot be reprojected follow the
+    // camera turn and the scenery's measured motion
+    private Vector2 ShiftOf(HleVertex v, int slot, int owner, float weight)
+    {
         float x = v.X, y = v.Y;
-        // any object (character, crate, tree): moved as one piece by its centre, so it never tears
-        if (!WorldSlot(slot) && !World(in v) && ObjectShift(slot, weight, out var shift))
+        var rest = 1f - weight;
+        if (v.Native)
         {
-            v.X += shift.X;
-            v.Y += shift.Y;
+            if (slot <= 0) _slotOfSerial.TryGetValue(v.Transform, out slot);
+            if (FixedSlot(slot)) return Vector2.Zero;
+            if (!WorldSlot(slot) && !World(in v) && ObjectShift(slot, weight, out var piece)) return piece;
+            var probe = v;
+            if (!FarOff(in v.Camera) && Reproject(ref probe, weight, MotionOf(slot, in v)))
+            {
+                var d = new Vector2(probe.X - x, probe.Y - y);
+                if (d.Length() <= MaxShift) return d;
+            }
         }
-        else if (FarOff(in v.Camera))
+        // a flat corner of an object's triangle: with its object
+        if (!v.Native && owner > 0)
         {
-            TurnOnly(ref v, weight);
+            if (FixedSlot(owner)) return Vector2.Zero;
+            if (ObjectShift(owner, weight, out var withObject)) return withObject;
         }
-        else if (!Reproject(ref v, weight, MotionOf(slot, in v)))
-        {
-            return false;
-        }
-        sum += new Vector2(v.X - x, v.Y - y);
-        count++;
-        return true;
+        Follow(ref v, rest);
+        return new Vector2(v.X - x, v.Y - y);
     }
     // the screen shift of a (non-scenery) object's centre, reprojected along its own motion, at this weight
     private float[] _objWeight = [];
