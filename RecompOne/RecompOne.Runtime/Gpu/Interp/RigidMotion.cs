@@ -56,6 +56,10 @@ internal sealed class RigidMotion
     public bool Explains(Vector3 prev, Vector3 now) =>
         Valid && Vector3.Distance(Vector3.Transform(prev, Rotation) + Translation, now) <= MathF.Max(6f, now.Z * 0.015f);
 
+    // the camera's turn alone explains it (a point held by the camera, such as the sky dome)
+    public bool ExplainsTurn(Vector3 prev, Vector3 now) =>
+        Valid && Vector3.Distance(Vector3.Transform(prev, Rotation), now) <= MathF.Max(6f, now.Z * 0.015f);
+
     // Horn's quaternion method on the kept pairs
     private bool Fit(out Quaternion q, out Vector3 t)
     {

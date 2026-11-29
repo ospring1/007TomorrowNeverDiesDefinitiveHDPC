@@ -453,7 +453,10 @@ internal sealed class ScreenMatcher
             var c = v.Camera;
             Vector3 at;
             if (IsObject(slot)) at = c - _slotDisp[slot] * (1f - weight);
+            else if (IsSky(slot)) at = _rigid.DirectionAtWeight(c, weight);
             else at = _rigid.AtWeight(c, weight);
+            // a corner that would come up to the camera (half its depth or closer): turned only
+            if (at.Z < c.Z * 0.5f) at = _rigid.DirectionAtWeight(c, weight);
             if (at.Z > 16f && c.Z > 1f)
             {
                 var d = new Vector2(_h0 * (at.X / at.Z - c.X / c.Z), _h0 * (at.Y / at.Z - c.Y / c.Z));
@@ -493,6 +496,10 @@ internal sealed class ScreenMatcher
 
     private bool IsSceneryRotation(in TransformRecord t) => _sceneryRotations.Contains(RotationKey(t));
 
+    private bool[] _slotSky = [];
+
+    private bool IsSky(int slot) => slot > 0 && slot < _slotSky.Length && _slotSky[slot];
+
     private bool IsObject(int slot) => slot > 0 && slot < _slotObject.Length && _slotObject[slot];
 
     private void BuildRigid(ReadOnlySpan<TriRecord> now, ReadOnlySpan<TriRecord> before, FrameGraph current)
@@ -506,6 +513,8 @@ internal sealed class ScreenMatcher
         }
         Array.Clear(_slotDisp, 0, slots);
         Array.Clear(_slotObject, 0, slots);
+        if (_slotSky.Length < slots) _slotSky = new bool[slots];
+        Array.Clear(_slotSky, 0, slots);
         if (current.Transforms.Count > 0)
         {
             var t = current.Transforms[0];
@@ -534,7 +543,7 @@ internal sealed class ScreenMatcher
         {
             if (_slotTris[slot] is not { Count: > 0 } list) continue;
             _dx.Clear(); _dy.Clear(); _dz.Clear();
-            int fit = 0, all = 0;
+            int fit = 0, all = 0, turnOnly = 0;
             foreach (var i in list)
             {
                 var s = _source[i];
@@ -543,9 +552,12 @@ internal sealed class ScreenMatcher
                 Measure(now[i].B, before[s].B);
                 Measure(now[i].C, before[s].C);
             }
-            // scenery: drawn with the scenery camera's own rotation (terrain pieces, rocks, static props); a
-            // piece with a rotation of its own is a moving object (characters)
-            if (all < 3 || IsSceneryRotation(current.Transforms[slot - 1])) continue;
+            if (all < 3) continue;
+            // held by the camera and only turned with it (the sky dome): rotation only
+            if (turnOnly * 2 > all && turnOnly > fit) { _slotSky[slot] = true; continue; }
+            // scenery: drawn with the scenery camera's own rotation (terrain pieces, rocks, static props) and
+            // moving like the scenery; anything else (characters, also when facing the camera's way) is an object
+            if (IsSceneryRotation(current.Transforms[slot - 1])) continue;
             _dx.Sort(); _dy.Sort(); _dz.Sort();
             _slotObject[slot] = true;
             _slotDisp[slot] = new Vector3(_dx[_dx.Count / 2], _dy[_dy.Count / 2], _dz[_dz.Count / 2]);
@@ -555,6 +567,7 @@ internal sealed class ScreenMatcher
                 if (!n.Native || !p.Native || !(n.Camera.Z > 1f) || !(p.Camera.Z > 1f)) return;
                 all++;
                 if (_rigid.Explains(p.Camera, n.Camera)) fit++;
+                else if (_rigid.ExplainsTurn(p.Camera, n.Camera)) turnOnly++;
                 var d = n.Camera - p.Camera;
                 _dx.Add(d.X); _dy.Add(d.Y); _dz.Add(d.Z);
             }
@@ -604,7 +617,16 @@ internal sealed class ScreenMatcher
             // the piece's centre in camera space, between its place last frame (same model point through its
             // previous pose) and now: a piece held by the camera does not move, others follow their own path
             var c = _slotCentre[slot];
-            _objShift[slot] = PreviousCamera(slot, c, out var was) && was.Z > 1f
+            // (a partner that would jump the piece far in one frame is another object: no motion)
+            // the pose partner must agree with what the piece's own corner pairs measured (look-alike pieces, e.g.
+            // the forest's cards, can be given another piece's pose): otherwise the measured motion is used
+            var poseOk = PreviousCamera(slot, c, out var was) && was.Z > 1f;
+            if (IsObject(slot) && (!poseOk || Vector3.Distance(c - was, _slotDisp[slot]) > MathF.Max(20f, c.Z * 0.03f)))
+            {
+                was = c - _slotDisp[slot];
+                poseOk = was.Z > 1f;
+            }
+            _objShift[slot] = poseOk && Vector3.Distance(was, c) < MathF.Max(250f, c.Z * 0.1f)
                 ? ScreenOf(Vector3.Lerp(was, c, weight)) - ScreenOf(c)
                 : Vector2.Zero;
         }
