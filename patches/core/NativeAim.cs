@@ -54,6 +54,9 @@ public static class NativeAim
         if (whole == 0) return;
         var yaw = mem.ReadU16(address) & 0xFFF;
         mem.WriteU16(address, (ushort)((yaw + whole) & 0xFFF));
+    }
+
+    private static void ApplyPitch(RecompOne.Runtime.Memory.IMemory mem, uint address, float pixels)
     {
         // mouse down (positive) looks down: the pitch decreases
         var units = -pixels * UnitsPerPixel + _pitchRest;
