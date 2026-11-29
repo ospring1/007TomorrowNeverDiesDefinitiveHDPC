@@ -71,6 +71,10 @@ public sealed class MouseLook
     // ---- native yaw: a game patch turns the player itself with the mouse (fine steps, no d-pad) ----
     // While NativeYaw is set (by the game, e.g. only in gameplay), horizontal mouse motion is not turned into
     // d-pad presses but collected here (scaled pixels); the game patch takes it once per game frame.
+    // set by the game: a sight is open (any sight: the aim button's, an item's such as a laser designator),
+    // whatever button opened it; counts as aiming everywhere below
+    public static volatile bool SightActive;
+
     public static volatile bool NativeYaw;
     // the game also takes the vertical motion natively (otherwise it goes through the d-pad)
     public static volatile bool NativePitch;

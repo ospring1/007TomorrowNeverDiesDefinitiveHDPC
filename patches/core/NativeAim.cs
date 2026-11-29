@@ -15,13 +15,16 @@ namespace TomorrowNeverDies;
 public static class NativeAim
 {
     // the sight's state (int32) and the camera's rotation vectors it drives (int16 pitch, yaw): target and anchor
-    private readonly record struct Sight(uint Yaw, uint Pitch, uint Target, uint Anchor);
+    private readonly record struct Sight(uint Yaw, uint Pitch, uint Target, uint Anchor, uint CameraMode);
+
+    // the camera mode while any sight is open (the aim button's or an item's, e.g. the laser designator)
+    private const int SightMode = 7;
 
     // per mission executable
     private static readonly Dictionary<string, Sight> SightByLevel = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["level05"] = new Sight(0x80115CB8u, 0x80115CC4u, 0x800EA658u, 0x800EA6C8u),
-        ["level05_ptbr"] = new Sight(0x80115CB8u, 0x80115CC4u, 0x800EA658u, 0x800EA6C8u),
+        ["level05"] = new Sight(0x80115CB8u, 0x80115CC4u, 0x800EA658u, 0x800EA6C8u, 0x800EB690u),
+        ["level05_ptbr"] = new Sight(0x80115CB8u, 0x80115CC4u, 0x800EA658u, 0x800EA6C8u, 0x800EB690u),
     };
 
     // angle units (1/4096 of a turn) per scaled mouse pixel, times the "aim sensitivity" setting
@@ -45,6 +48,9 @@ public static class NativeAim
     {
         var overlay = RecompOne.Runtime.Dispatch.Dispatcher.LastOverlayName;
         var on = !Disabled && MouseLook.Settings.Active && SightByLevel.ContainsKey(overlay);
+        // a sight is open: every sight counts as aiming (also for the original controls' key fixes)
+        MouseLook.SightActive = SightByLevel.TryGetValue(overlay, out var current) && RecompOne.Runtime.Runtime.Mem is { } m0 &&
+                                (int)m0.ReadU32(current.CameraMode) == SightMode;
         MouseLook.NativeYaw = on;
         MouseLook.NativePitch = on && NativePitch;
         // collected only while the aim button is held (InputManager)

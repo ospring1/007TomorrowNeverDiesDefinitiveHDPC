@@ -416,7 +416,7 @@ public static unsafe class InputManager
         if (MouseLook.Settings.AimBlockedButtons != 0 && MouseLookHeld()) input.State |= MouseLook.Settings.AimBlockedButtons;
         // original controls: while aiming the strafe keys move the sight sideways like the turn keys
         // (the game itself would lean with L2/R2)
-        if (MouseLook.Settings.OriginalAimStrafeTurns && MouseLook.OriginalControls.Value && AimKeyDown(kb))
+        if (MouseLook.Settings.OriginalAimStrafeTurns && MouseLook.OriginalControls.Value && (AimKeyDown(kb) || MouseLook.SightActive))
         {
             if ((input.State & Controller.L2) == 0) input.State = (ushort)((input.State | Controller.L2) & ~Controller.Left);
             if ((input.State & Controller.R2) == 0) input.State = (ushort)((input.State | Controller.R2) & ~Controller.Right);
@@ -571,7 +571,7 @@ public static unsafe class InputManager
     {
         var look = MouseLook.Settings;
         if (!look.Active || _keyboard == null || !_gameInput) return false;
-        if (look.Always) return true;
+        if (look.Always || MouseLook.SightActive) return true;
         foreach (var raw in look.Hold.Split('|'))
             if (raw.Trim() is { Length: > 0 } name && IsBindingPressed(_keyboard, name))
                 return true;
@@ -616,7 +616,7 @@ public static unsafe class InputManager
     private static void FlipAimVertical(ref GameInput input)
     {
         var look = MouseLook.Settings;
-        if (!look.Enabled || !look.FlipAimVertical || (input.State & look.AimButton) != 0) return;
+        if (!look.Enabled || !look.FlipAimVertical || ((input.State & look.AimButton) != 0 && !MouseLook.SightActive)) return;
         // Triangle + Up/Down switches weapon or item: not the sight
         if ((input.State & Controller.Triangle) == 0) return;
         var up = (input.State & Controller.Up) == 0;
@@ -651,7 +651,7 @@ public static unsafe class InputManager
             return;
         }
 
-        var aiming = (input.State & look.AimButton) == 0; // active low
+        var aiming = (input.State & look.AimButton) == 0 || MouseLook.SightActive; // active low
 
         var frame = Hardware.Controller.GameFrame;
         if (frame != _pulseFrame)

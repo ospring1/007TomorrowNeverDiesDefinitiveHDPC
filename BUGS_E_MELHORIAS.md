@@ -87,6 +87,7 @@ O `launch.cfg` aceita linhas `CHAVE=VALOR`, lidas antes de o jogo iniciar. As ch
 
 | Bug | Causa | Solução |
 |---|---|---|
+| Mira do designador a laser (X) no esquema antigo do WASD | O laser usa as mesmas variáveis da mira, mas o mouse só valia com o botão direito apertado | Tudo da mira (mouse nativo, W sobe/S desce, WASD bloqueado, A/D nos controles originais) passa a valer com qualquer mira aberta: modo de câmera 7 em `0x800EB690` (`MouseLook.SightActive`) |
 | Com W ou S apertado, 1/2 não trocavam de arma | A macro toca Cima/Baixo segurando Triângulo; com o direcional já pressionado o jogo não via o toque | Enquanto uma macro roda ela controla o direcional (W/S/setas ignorados por ~0,5 s) |
 | Céu preto ao olhar para trás/para cima com a mira nativa | A mira tem três partes que o jogo move juntas: o estado da mira (`0x80115CB8` giro, `0x80115CC4` inclinação, int32), que o céu usa; o alvo da câmera (`0x800EA658`) e a âncora (`0x800EA6C8`), que a câmera persegue como uma mola (`8005A358`). Mexer só numa delas deixava as outras para trás | A mira nativa soma o mesmo passo nas três; limites verticais iguais aos do jogo (-700/+700) |
 | Mouse não girava com a mira fechada após a mira nativa | O jogo recalcula o ângulo pelo corpo a cada quadro | Mira nativa só com a mira aberta |
