@@ -1133,6 +1133,52 @@
       "zh-CN": "未检测到游戏控制器",
       "fr-FR": "Aucune manette connectée"
     },
+    "settings.input.original_controls": {
+      "en": "Original controls",
+      "pt-BR": "Controles originais",
+      "es-419": "Controles originales",
+      "ja-JP": "オリジナル操作",
+      "zh-CN": "原版操作",
+      "fr-FR": "Commandes d'origine"
+    },
+    "settings.input.original_controls_hint": {
+      "en": "Play with the game's own controls: no mouse aiming or turning, the sight moves with the directional buttons",
+      "pt-BR": "Jogar com os controles do próprio jogo: sem mira e giro pelo mouse, a mira se move pelos direcionais",
+      "es-419": "Jugar con los controles del propio juego: sin apuntar ni girar con el mouse, la mira se mueve con las direcciones",
+      "ja-JP": "ゲーム本来の操作で遊びます（マウスでの照準・旋回なし）",
+      "zh-CN": "使用游戏原本的操作：不使用鼠标瞄准和转向",
+      "fr-FR": "Jouer avec les commandes du jeu : pas de visée ni de rotation à la souris"
+    },
+    "settings.input.layout": {
+      "en": "Control device / layout",
+      "pt-BR": "Dispositivo / layout de controle",
+      "es-419": "Dispositivo / diseño de control",
+      "ja-JP": "操作デバイス / レイアウト",
+      "zh-CN": "操作设备 / 布局",
+      "fr-FR": "Périphérique / disposition"
+    },
+    "settings.input.layout_hint": {
+      "en": "Button prompts and icons shown in the game. Automatic switches to the device you are using",
+      "pt-BR": "Botões e ícones mostrados no jogo. Automático troca para o dispositivo que você estiver usando",
+      "es-419": "Botones e íconos mostrados en el juego. Automático cambia al dispositivo que estés usando",
+      "ja-JP": "ゲーム内のボタン表示。自動は使用中のデバイスに切り替わります",
+      "zh-CN": "游戏中显示的按键图标。自动会切换到正在使用的设备",
+      "fr-FR": "Boutons et icônes affichés. Automatique suit le périphérique utilisé"
+    },
+    "settings.input.layout.auto": {
+      "en": "Automatic (detect)", "pt-BR": "Automático (detectar)", "es-419": "Automático (detectar)",
+      "ja-JP": "自動 (検出)", "zh-CN": "自动 (检测)", "fr-FR": "Automatique (détection)"
+    },
+    "settings.input.layout.keyboard_mouse": {
+      "en": "Keyboard and mouse", "pt-BR": "Teclado e mouse", "es-419": "Teclado y mouse",
+      "ja-JP": "キーボードとマウス", "zh-CN": "键盘和鼠标", "fr-FR": "Clavier et souris"
+    },
+    "settings.input.layout.xbox": {
+      "en": "Xbox", "pt-BR": "Xbox", "es-419": "Xbox", "ja-JP": "Xbox", "zh-CN": "Xbox", "fr-FR": "Xbox"
+    },
+    "settings.input.layout.playstation": {
+      "en": "PlayStation", "pt-BR": "PlayStation", "es-419": "PlayStation", "ja-JP": "PlayStation", "zh-CN": "PlayStation", "fr-FR": "PlayStation"
+    },
     "settings.input.unbound": {
       "en": "unbound",
       "pt-BR": "sem atalho",

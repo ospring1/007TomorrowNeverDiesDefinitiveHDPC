@@ -8,6 +8,11 @@ public sealed class MouseLook
 
     public bool Enabled { get; set; }
 
+    // "original controls" in the input settings: the game's own controls, no mouse look
+    public static readonly Config.Option<bool> OriginalControls = Config.Options.Bool("input.original_controls");
+
+    public bool Active => Enabled && !OriginalControls.Value;
+
     // binding(s) that activate it, same names as KeyBindings ("MouseRight", "ShiftLeft", "A|B")
     public string Hold { get; set; } = "MouseRight";
 

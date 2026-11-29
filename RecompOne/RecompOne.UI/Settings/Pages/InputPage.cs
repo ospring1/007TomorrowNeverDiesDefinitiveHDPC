@@ -42,6 +42,22 @@ public sealed class InputPage
 
     private void Draw()
     {
+        if (MouseLook.Settings.Enabled)
+        {
+            SettingsWidgets.Toggle(MouseLook.OriginalControls, "settings.input.original_controls",
+                "settings.input.original_controls_hint");
+            ImGui.Spacing();
+        }
+
+        var layouts = new[]
+        {
+            ("auto", Localization.T("settings.input.layout.auto")),
+            ("keyboard_mouse", Localization.T("settings.input.layout.keyboard_mouse")),
+            ("xbox", Localization.T("settings.input.layout.xbox")),
+            ("playstation", Localization.T("settings.input.layout.playstation")),
+        };
+        SettingsWidgets.Combo(InputOptions.Layout, "settings.input.layout", layouts, "settings.input.layout_hint");
+        ImGui.Spacing();
         DrawDeviceSelector();
         ImGui.Spacing();
         DrawPadSelector();

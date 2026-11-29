@@ -550,7 +550,7 @@ public static unsafe class InputManager
     private static bool MouseLookHeld()
     {
         var look = MouseLook.Settings;
-        if (!look.Enabled || _keyboard == null || !_gameInput) return false;
+        if (!look.Active || _keyboard == null || !_gameInput) return false;
         if (look.Always) return true;
         foreach (var raw in look.Hold.Split('|'))
             if (raw.Trim() is { Length: > 0 } name && IsBindingPressed(_keyboard, name))
@@ -600,7 +600,7 @@ public static unsafe class InputManager
     private static void ApplyDigitalLook(ref GameInput input)
     {
         var look = MouseLook.Settings;
-        if (!look.Enabled || !look.Digital) return;
+        if (!look.Active || !look.Digital) return;
         if (_macroActive != null || _macroQueue.Count > 0)
         {
             _mouseVec = Vector2.Zero;
@@ -676,7 +676,7 @@ public static unsafe class InputManager
         var freed = MouseFreed;
         var held = !freed && MouseLookHeld();
         // outside the hold, optional horizontal-only mouse turning
-        var turning = !freed && !held && look.Enabled && look.IdleTurn && _gameInput && _keyboard != null;
+        var turning = !freed && !held && look.Active && look.IdleTurn && _gameInput && _keyboard != null;
         SetLookCapture((held || turning) && look.CaptureCursor);
         if (!(held || turning) || dtMs <= 0.0 || dtMs > 250.0)
         {

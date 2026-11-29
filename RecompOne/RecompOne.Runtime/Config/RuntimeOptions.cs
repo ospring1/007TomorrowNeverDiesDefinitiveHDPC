@@ -53,3 +53,10 @@ public static class DisplayOptions
     // duckstation texpage packs from replacements/
     public static readonly Option<bool> HdTextures = Options.Bool("display.hd_textures", true);
 }
+
+public static class InputOptions
+{
+    // control layout shown in the game's button prompts and menus: auto (follows the last device used),
+    // keyboard_mouse, xbox, playstation
+    public static readonly Option<string> Layout = Options.String("input.layout", "auto");
+}
