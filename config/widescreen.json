@@ -1,0 +1,5224 @@
+{
+  "patches": [
+    {
+      "overlay": "level12_ptbr",
+      "address": "80073168",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "8006FE9C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "800672E0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "800660F4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "800591EC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "80059040",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "80057E88",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "80056364",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "80056110",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "800555F8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "80055360",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "800522C0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "8003DE28",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "8003B5D8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "80026C64",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12",
+      "address": "80073168",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12",
+      "address": "8006FE9C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12",
+      "address": "800672E0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12",
+      "address": "800660F4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12",
+      "address": "800591EC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12",
+      "address": "80059040",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12",
+      "address": "80057E88",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12",
+      "address": "80056364",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12",
+      "address": "80056110",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12",
+      "address": "800555F8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12",
+      "address": "80055360",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12",
+      "address": "800522C0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12",
+      "address": "8003DE28",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12",
+      "address": "8003B5D8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12",
+      "address": "80026C64",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "8005F4BC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "8005D5E0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "80050AB8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "8005090C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "8004F690",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "8004DB20",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "8004D908",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "8004CE1C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "8004CB84",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "80049C48",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "8003BE7C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "80039E60",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "80026C6C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11",
+      "address": "8005F4BC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11",
+      "address": "8005D5E0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11",
+      "address": "80050AB8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11",
+      "address": "8005090C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11",
+      "address": "8004F690",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11",
+      "address": "8004DB20",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11",
+      "address": "8004D908",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11",
+      "address": "8004CE1C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11",
+      "address": "8004CB84",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11",
+      "address": "80049C48",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11",
+      "address": "8003BE7C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11",
+      "address": "80039E60",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level11",
+      "address": "80026C6C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80088D14",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80074264",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80070F98",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "800647DC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80063564",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80061674",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80054C9C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80054A8C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "800535CC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80051A8C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "800517EC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80050C84",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "800509EC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "8004D95C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "8003D8D0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "8003B4AC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80026C68",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10",
+      "address": "80088D14",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10",
+      "address": "80074264",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10",
+      "address": "80070F98",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10",
+      "address": "800647DC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10",
+      "address": "80063564",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10",
+      "address": "80061674",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10",
+      "address": "80054C9C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10",
+      "address": "80054A8C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10",
+      "address": "800535CC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10",
+      "address": "80051A8C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10",
+      "address": "800517EC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10",
+      "address": "80050C84",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10",
+      "address": "800509EC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10",
+      "address": "8004D95C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10",
+      "address": "8003D8D0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10",
+      "address": "8003B4AC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level10",
+      "address": "80026C68",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8006124C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8005F370",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "80051384",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "800511D8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8004FDF4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8004E27C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8004E064",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8004D570",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8004D2D8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8004A38C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8003C358",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8003A3A0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "80026C6C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09",
+      "address": "8006124C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09",
+      "address": "8005F370",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09",
+      "address": "80051384",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09",
+      "address": "800511D8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09",
+      "address": "8004FDF4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09",
+      "address": "8004E27C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09",
+      "address": "8004E064",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09",
+      "address": "8004D570",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09",
+      "address": "8004D2D8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09",
+      "address": "8004A38C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09",
+      "address": "8003C358",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09",
+      "address": "8003A3A0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level09",
+      "address": "80026C6C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "800620F8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "80060224",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "800526D8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "800524D8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "80051244",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "8004F6E8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "8004F4C0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "8004E9B4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "8004E71C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "8004B7E0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "8003C760",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "8003A744",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "80026C6C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08",
+      "address": "800620F8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08",
+      "address": "80060224",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08",
+      "address": "800526D8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08",
+      "address": "800524D8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08",
+      "address": "80051244",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08",
+      "address": "8004F6E8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08",
+      "address": "8004F4C0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08",
+      "address": "8004E9B4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08",
+      "address": "8004E71C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08",
+      "address": "8004B7E0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08",
+      "address": "8003C760",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08",
+      "address": "8003A744",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level08",
+      "address": "80026C6C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "8005F8D0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "80051DDC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "80051BDC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "8005097C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "8004EE2C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "8004EBEC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "8004E114",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "8004DE7C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "8004AF40",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "8003C0B4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "8003A0BC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "80026C6C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07",
+      "address": "8005F8D0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07",
+      "address": "80051DDC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07",
+      "address": "80051BDC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07",
+      "address": "8005097C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07",
+      "address": "8004EE2C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07",
+      "address": "8004EBEC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07",
+      "address": "8004E114",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07",
+      "address": "8004DE7C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07",
+      "address": "8004AF40",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07",
+      "address": "8003C0B4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07",
+      "address": "8003A0BC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level07",
+      "address": "80026C6C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80080CB8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80078D80",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80075AB4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80068778",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80067500",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80065618",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80056938",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "8005678C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "800552CC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80053758",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "800534E8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "800529AC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80052714",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "8004F658",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "8003DB54",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "8003B618",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "8002EF28",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80026FB4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05",
+      "address": "80080CB8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05",
+      "address": "80078D80",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05",
+      "address": "80075AB4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05",
+      "address": "80068778",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05",
+      "address": "80067500",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05",
+      "address": "80065618",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05",
+      "address": "80056938",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05",
+      "address": "8005678C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05",
+      "address": "800552CC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05",
+      "address": "80053758",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05",
+      "address": "800534E8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05",
+      "address": "800529AC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05",
+      "address": "80052714",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05",
+      "address": "8004F658",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05",
+      "address": "8003DB54",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05",
+      "address": "8003B618",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05",
+      "address": "8002EF28",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level05",
+      "address": "80026FB4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "8005FD98",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "8005DEC4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "8005093C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "8005073C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "8004F514",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "8004D9CC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "8004D76C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "8004CC3C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "8004C9A4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "80049954",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "8003BB88",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "80039CD0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "80026C60",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03",
+      "address": "8005FD98",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03",
+      "address": "8005DEC4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03",
+      "address": "8005093C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03",
+      "address": "8005073C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03",
+      "address": "8004F514",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03",
+      "address": "8004D9CC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03",
+      "address": "8004D76C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03",
+      "address": "8004CC3C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03",
+      "address": "8004C9A4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03",
+      "address": "80049954",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03",
+      "address": "8003BB88",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03",
+      "address": "80039CD0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level03",
+      "address": "80026C60",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "8005EC8C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "8005CDB8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "800503F8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "800501F8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "8004EFD0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "8004D490",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "8004D250",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "8004C73C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "8004C4A4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "80049568",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "8003B7F4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "8003993C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "80026C6C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02",
+      "address": "8005EC8C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02",
+      "address": "8005CDB8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02",
+      "address": "800503F8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02",
+      "address": "800501F8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02",
+      "address": "8004EFD0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02",
+      "address": "8004D490",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02",
+      "address": "8004D250",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02",
+      "address": "8004C73C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02",
+      "address": "8004C4A4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02",
+      "address": "80049568",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02",
+      "address": "8003B7F4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02",
+      "address": "8003993C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level02",
+      "address": "80026C6C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8007CAA4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "80075324",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "80072058",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "80067338",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8006614C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8005634C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8005615C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "80054FA0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8005341C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8005312C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "800525B4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8005231C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8004F25C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8003DC48",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8003B5B8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "80026FB4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01",
+      "address": "8007CAA4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01",
+      "address": "80075324",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01",
+      "address": "80072058",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01",
+      "address": "80067338",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01",
+      "address": "8006614C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01",
+      "address": "8005634C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01",
+      "address": "8005615C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01",
+      "address": "80054FA0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01",
+      "address": "8005341C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01",
+      "address": "8005312C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01",
+      "address": "800525B4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01",
+      "address": "8005231C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01",
+      "address": "8004F25C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01",
+      "address": "8003DC48",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01",
+      "address": "8003B5B8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level01",
+      "address": "80026FB4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.Enter"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "800B0494",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "800B009C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "800AFB94",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "800AF72C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level12",
+      "address": "800B0494",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level12",
+      "address": "800B009C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level12",
+      "address": "800AFB94",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level12",
+      "address": "800AF72C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "800ABCFC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "800AB904",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "800AB3FC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "800AAF94",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level11",
+      "address": "800ABCFC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level11",
+      "address": "800AB904",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level11",
+      "address": "800AB3FC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level11",
+      "address": "800AAF94",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "800ACC38",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "800AC840",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "800AC338",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "800ABED0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level10",
+      "address": "800ACC38",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level10",
+      "address": "800AC840",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level10",
+      "address": "800AC338",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level10",
+      "address": "800ABED0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "800B08F4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "800B04FC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "800B003C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "800AFFF4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "800AFB8C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level09",
+      "address": "800B08F4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level09",
+      "address": "800B04FC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level09",
+      "address": "800B003C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level09",
+      "address": "800AFFF4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level09",
+      "address": "800AFB8C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "800B4D8C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "800B4994",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "800B448C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "800B4024",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level08",
+      "address": "800B4D8C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level08",
+      "address": "800B4994",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level08",
+      "address": "800B448C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level08",
+      "address": "800B4024",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "800B3A60",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "800B3668",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "800B3160",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "800B2CF8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level07",
+      "address": "800B3A60",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level07",
+      "address": "800B3668",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level07",
+      "address": "800B3160",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level07",
+      "address": "800B2CF8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "800BFAC4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "800BF6CC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "800BF1C4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "800BED5C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level05",
+      "address": "800BFAC4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level05",
+      "address": "800BF6CC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level05",
+      "address": "800BF1C4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level05",
+      "address": "800BED5C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "800B42DC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "800B3EE4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "800B39DC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "800B3574",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level03",
+      "address": "800B42DC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level03",
+      "address": "800B3EE4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level03",
+      "address": "800B39DC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level03",
+      "address": "800B3574",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "800AEBD4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "800AE7DC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "800AE2D4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "800ADE6C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level02",
+      "address": "800AEBD4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level02",
+      "address": "800AE7DC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level02",
+      "address": "800AE2D4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level02",
+      "address": "800ADE6C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "800BAF0C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "800BAB14",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "800BA60C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "800BA1A4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level01",
+      "address": "800BAF0C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level01",
+      "address": "800BAB14",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level01",
+      "address": "800BA60C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level01",
+      "address": "800BA1A4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.ClipEnter"
+    },
+    {
+      "overlay": "level01",
+      "address": "8003B5B8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideCull.Before"
+    },
+    {
+      "overlay": "level01",
+      "address": "8003B5B8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideCull.After"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8003B5B8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideCull.Before"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8003B5B8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideCull.After"
+    },
+    {
+      "overlay": "level02",
+      "address": "8003993C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideCull.Before"
+    },
+    {
+      "overlay": "level02",
+      "address": "8003993C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideCull.After"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "8003993C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideCull.Before"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "8003993C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideCull.After"
+    },
+    {
+      "overlay": "level03",
+      "address": "80039CD0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideCull.Before"
+    },
+    {
+      "overlay": "level03",
+      "address": "80039CD0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideCull.After"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "80039CD0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideCull.Before"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "80039CD0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideCull.After"
+    },
+    {
+      "overlay": "level05",
+      "address": "8003B618",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideCull.Before"
+    },
+    {
+      "overlay": "level05",
+      "address": "8003B618",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideCull.After"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "8003B618",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideCull.Before"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "8003B618",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideCull.After"
+    },
+    {
+      "overlay": "level07",
+      "address": "8003A0BC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideCull.Before"
+    },
+    {
+      "overlay": "level07",
+      "address": "8003A0BC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideCull.After"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "8003A0BC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideCull.Before"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "8003A0BC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideCull.After"
+    },
+    {
+      "overlay": "level08",
+      "address": "8003A744",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideCull.Before"
+    },
+    {
+      "overlay": "level08",
+      "address": "8003A744",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideCull.After"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "8003A744",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideCull.Before"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "8003A744",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideCull.After"
+    },
+    {
+      "overlay": "level09",
+      "address": "8003A3A0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideCull.Before"
+    },
+    {
+      "overlay": "level09",
+      "address": "8003A3A0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideCull.After"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8003A3A0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideCull.Before"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8003A3A0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideCull.After"
+    },
+    {
+      "overlay": "level10",
+      "address": "8003B4AC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideCull.Before"
+    },
+    {
+      "overlay": "level10",
+      "address": "8003B4AC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideCull.After"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "8003B4AC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideCull.Before"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "8003B4AC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideCull.After"
+    },
+    {
+      "overlay": "level11",
+      "address": "80039E60",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideCull.Before"
+    },
+    {
+      "overlay": "level11",
+      "address": "80039E60",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideCull.After"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "80039E60",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideCull.Before"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "80039E60",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideCull.After"
+    },
+    {
+      "overlay": "level12",
+      "address": "8003B5D8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideCull.Before"
+    },
+    {
+      "overlay": "level12",
+      "address": "8003B5D8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideCull.After"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "8003B5D8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideCull.Before"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "8003B5D8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideCull.After"
+    },
+    {
+      "overlay": "level01",
+      "address": "80075324",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideTerrain.Before"
+    },
+    {
+      "overlay": "level01",
+      "address": "80075324",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.After_level01"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "80075324",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideTerrain.Before"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "80075324",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.After_level01_ptbr"
+    },
+    {
+      "overlay": "level05",
+      "address": "80078D80",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideTerrain.Before"
+    },
+    {
+      "overlay": "level05",
+      "address": "80078D80",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.After_level05"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80078D80",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideTerrain.Before"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80078D80",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.After_level05_ptbr"
+    },
+    {
+      "overlay": "level10",
+      "address": "80074264",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideTerrain.Before"
+    },
+    {
+      "overlay": "level10",
+      "address": "80074264",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.After_level10"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80074264",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideTerrain.Before"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80074264",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.After_level10_ptbr"
+    },
+    {
+      "overlay": "level12",
+      "address": "80073168",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideTerrain.Before"
+    },
+    {
+      "overlay": "level12",
+      "address": "80073168",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.After_level12"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "80073168",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideTerrain.Before"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "80073168",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.After_level12_ptbr"
+    },
+    {
+      "overlay": "level01",
+      "address": "8007CAA4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.GridAfter_level01"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8007CAA4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.GridAfter_level01_ptbr"
+    },
+    {
+      "overlay": "level05",
+      "address": "80080CB8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.GridAfter_level05"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80080CB8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.GridAfter_level05_ptbr"
+    },
+    {
+      "overlay": "level01",
+      "address": "80072058",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.FarAfter_level01"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "80072058",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.FarAfter_level01_ptbr"
+    },
+    {
+      "overlay": "level05",
+      "address": "80075AB4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.FarAfter_level05"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80075AB4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.FarAfter_level05_ptbr"
+    },
+    {
+      "overlay": "level10",
+      "address": "80070F98",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.FarAfter_level10"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80070F98",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.FarAfter_level10_ptbr"
+    },
+    {
+      "overlay": "level12",
+      "address": "8006FE9C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.FarAfter_level12"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "8006FE9C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.FarAfter_level12_ptbr"
+    },
+    {
+      "overlay": "level01",
+      "address": "8007D198",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideTerrain.CellsBefore"
+    },
+    {
+      "overlay": "level01",
+      "address": "8007D198",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.CellsAfter_level01"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8007D198",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideTerrain.CellsBefore"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8007D198",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.CellsAfter_level01_ptbr"
+    },
+    {
+      "overlay": "level05",
+      "address": "800813AC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideTerrain.CellsBefore"
+    },
+    {
+      "overlay": "level05",
+      "address": "800813AC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.CellsAfter_level05"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "800813AC",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideTerrain.CellsBefore"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "800813AC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.CellsAfter_level05_ptbr"
+    },
+    {
+      "overlay": "level01",
+      "address": "80073CF4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideTerrain.QuadBefore"
+    },
+    {
+      "overlay": "level01",
+      "address": "80073CF4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.QuadAfter_level01"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "80073CF4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideTerrain.QuadBefore"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "80073CF4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.QuadAfter_level01_ptbr"
+    },
+    {
+      "overlay": "level05",
+      "address": "80077750",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideTerrain.QuadBefore"
+    },
+    {
+      "overlay": "level05",
+      "address": "80077750",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.QuadAfter_level05"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80077750",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideTerrain.QuadBefore"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80077750",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.QuadAfter_level05_ptbr"
+    },
+    {
+      "overlay": "level10",
+      "address": "80072C34",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideTerrain.QuadBefore"
+    },
+    {
+      "overlay": "level10",
+      "address": "80072C34",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.QuadAfter_level10"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80072C34",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideTerrain.QuadBefore"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80072C34",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.QuadAfter_level10_ptbr"
+    },
+    {
+      "overlay": "level12",
+      "address": "80071B38",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideTerrain.QuadBefore"
+    },
+    {
+      "overlay": "level12",
+      "address": "80071B38",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.QuadAfter_level12"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "80071B38",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideTerrain.QuadBefore"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "80071B38",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideTerrainLevels.QuadAfter_level12_ptbr"
+    },
+    {
+      "overlay": "level01",
+      "address": "800ADB90",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "800ADB90",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "level02",
+      "address": "800A1988",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "800A1988",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "level03",
+      "address": "800A6E00",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "800A6E00",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "level05",
+      "address": "800B2738",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "800B2738",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "level07",
+      "address": "800A66E4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "800A66E4",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "level08",
+      "address": "800A7B40",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "800A7B40",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "level09",
+      "address": "800A36A8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "800A36A8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "level10",
+      "address": "8009FA1C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "8009FA1C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "level11",
+      "address": "8009EAB0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "8009EAB0",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "level12",
+      "address": "800A2FA8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "800A2FA8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "shell",
+      "address": "8005E6F8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "shell_ptbr",
+      "address": "8005E6F8",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.PacketIdentity.SetWorkBase"
+    },
+    {
+      "overlay": "level01",
+      "address": "80027E88",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.MessageBox"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "80027E88",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.MessageBox"
+    },
+    {
+      "overlay": "level02",
+      "address": "80027B3C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.MessageBox"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "80027B3C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.MessageBox"
+    },
+    {
+      "overlay": "level03",
+      "address": "80027B30",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.MessageBox"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "80027B30",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.MessageBox"
+    },
+    {
+      "overlay": "level05",
+      "address": "80027E88",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.MessageBox"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80027E88",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.MessageBox"
+    },
+    {
+      "overlay": "level07",
+      "address": "80027B3C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.MessageBox"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "80027B3C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.MessageBox"
+    },
+    {
+      "overlay": "level08",
+      "address": "80027B3C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.MessageBox"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "80027B3C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.MessageBox"
+    },
+    {
+      "overlay": "level09",
+      "address": "80027B3C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.MessageBox"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "80027B3C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.MessageBox"
+    },
+    {
+      "overlay": "level10",
+      "address": "80027B38",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.MessageBox"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80027B38",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.MessageBox"
+    },
+    {
+      "overlay": "level11",
+      "address": "80027B3C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.MessageBox"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "80027B3C",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.MessageBox"
+    },
+    {
+      "overlay": "level12",
+      "address": "80027B34",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.MessageBox"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "80027B34",
+      "mode": "pre",
+      "target": "TomorrowNeverDies.WideSpace.MessageBox"
+    },
+    {
+      "overlay": "level01",
+      "address": "800BA1A4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level01",
+      "address": "800BA60C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level01",
+      "address": "800BAB14",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level01",
+      "address": "800BAF0C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "800BA1A4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "800BA60C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "800BAB14",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "800BAF0C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level02",
+      "address": "800ADE6C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level02",
+      "address": "800AE2D4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level02",
+      "address": "800AE7DC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level02",
+      "address": "800AEBD4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "800ADE6C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "800AE2D4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "800AE7DC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "800AEBD4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level03",
+      "address": "800B3574",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level03",
+      "address": "800B39DC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level03",
+      "address": "800B3EE4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level03",
+      "address": "800B42DC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "800B3574",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "800B39DC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "800B3EE4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "800B42DC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level05",
+      "address": "800BED5C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level05",
+      "address": "800BF1C4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level05",
+      "address": "800BF6CC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level05",
+      "address": "800BFAC4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "800BED5C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "800BF1C4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "800BF6CC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "800BFAC4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level07",
+      "address": "800B2CF8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level07",
+      "address": "800B3160",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level07",
+      "address": "800B3668",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level07",
+      "address": "800B3A60",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "800B2CF8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "800B3160",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "800B3668",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "800B3A60",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level08",
+      "address": "800B4024",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level08",
+      "address": "800B448C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level08",
+      "address": "800B4994",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level08",
+      "address": "800B4D8C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "800B4024",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "800B448C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "800B4994",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "800B4D8C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level09",
+      "address": "800AFB8C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level09",
+      "address": "800AFFF4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level09",
+      "address": "800B003C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level09",
+      "address": "800B04FC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level09",
+      "address": "800B08F4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "800AFB8C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "800AFFF4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "800B003C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "800B04FC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "800B08F4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level10",
+      "address": "800ABED0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level10",
+      "address": "800AC338",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level10",
+      "address": "800AC840",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level10",
+      "address": "800ACC38",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "800ABED0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "800AC338",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "800AC840",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "800ACC38",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level11",
+      "address": "800AAF94",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level11",
+      "address": "800AB3FC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level11",
+      "address": "800AB904",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level11",
+      "address": "800ABCFC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "800AAF94",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "800AB3FC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "800AB904",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "800ABCFC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level12",
+      "address": "800AF72C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level12",
+      "address": "800AFB94",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level12",
+      "address": "800B009C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level12",
+      "address": "800B0494",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "800AF72C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "800AFB94",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "800B009C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "800B0494",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.ClipExit"
+    },
+    {
+      "overlay": "level01",
+      "address": "80026FB4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01",
+      "address": "8003B5B8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01",
+      "address": "8003DC48",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01",
+      "address": "8004F25C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01",
+      "address": "8005231C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01",
+      "address": "800525B4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01",
+      "address": "8005312C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01",
+      "address": "8005341C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01",
+      "address": "80054FA0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01",
+      "address": "8005615C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01",
+      "address": "8005634C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01",
+      "address": "8006614C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01",
+      "address": "80067338",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01",
+      "address": "80072058",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01",
+      "address": "80075324",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01",
+      "address": "8007CAA4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "80026FB4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8003B5B8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8003DC48",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8004F25C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8005231C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "800525B4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8005312C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8005341C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "80054FA0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8005615C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8005634C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8006614C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "80067338",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "80072058",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "80075324",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level01_ptbr",
+      "address": "8007CAA4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02",
+      "address": "80026C6C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02",
+      "address": "8003993C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02",
+      "address": "8003B7F4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02",
+      "address": "80049568",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02",
+      "address": "8004C4A4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02",
+      "address": "8004C73C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02",
+      "address": "8004D250",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02",
+      "address": "8004D490",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02",
+      "address": "8004EFD0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02",
+      "address": "800501F8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02",
+      "address": "800503F8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02",
+      "address": "8005CDB8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02",
+      "address": "8005EC8C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "80026C6C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "8003993C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "8003B7F4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "80049568",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "8004C4A4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "8004C73C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "8004D250",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "8004D490",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "8004EFD0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "800501F8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "800503F8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "8005CDB8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level02_ptbr",
+      "address": "8005EC8C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03",
+      "address": "80026C60",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03",
+      "address": "80039CD0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03",
+      "address": "8003BB88",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03",
+      "address": "80049954",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03",
+      "address": "8004C9A4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03",
+      "address": "8004CC3C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03",
+      "address": "8004D76C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03",
+      "address": "8004D9CC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03",
+      "address": "8004F514",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03",
+      "address": "8005073C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03",
+      "address": "8005093C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03",
+      "address": "8005DEC4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03",
+      "address": "8005FD98",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "80026C60",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "80039CD0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "8003BB88",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "80049954",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "8004C9A4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "8004CC3C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "8004D76C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "8004D9CC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "8004F514",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "8005073C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "8005093C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "8005DEC4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level03_ptbr",
+      "address": "8005FD98",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05",
+      "address": "80026FB4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05",
+      "address": "8002EF28",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05",
+      "address": "8003B618",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05",
+      "address": "8003DB54",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05",
+      "address": "8004F658",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05",
+      "address": "80052714",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05",
+      "address": "800529AC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05",
+      "address": "800534E8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05",
+      "address": "80053758",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05",
+      "address": "800552CC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05",
+      "address": "8005678C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05",
+      "address": "80056938",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05",
+      "address": "80065618",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05",
+      "address": "80067500",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05",
+      "address": "80068778",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05",
+      "address": "80075AB4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05",
+      "address": "80078D80",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05",
+      "address": "80080CB8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80026FB4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "8002EF28",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "8003B618",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "8003DB54",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "8004F658",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80052714",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "800529AC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "800534E8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80053758",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "800552CC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "8005678C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80056938",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80065618",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80067500",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80068778",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80075AB4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80078D80",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level05_ptbr",
+      "address": "80080CB8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07",
+      "address": "80026C6C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07",
+      "address": "8003A0BC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07",
+      "address": "8003C0B4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07",
+      "address": "8004AF40",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07",
+      "address": "8004DE7C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07",
+      "address": "8004E114",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07",
+      "address": "8004EBEC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07",
+      "address": "8004EE2C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07",
+      "address": "8005097C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07",
+      "address": "80051BDC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07",
+      "address": "80051DDC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07",
+      "address": "8005F8D0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "80026C6C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "8003A0BC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "8003C0B4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "8004AF40",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "8004DE7C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "8004E114",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "8004EBEC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "8004EE2C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "8005097C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "80051BDC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "80051DDC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level07_ptbr",
+      "address": "8005F8D0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08",
+      "address": "80026C6C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08",
+      "address": "8003A744",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08",
+      "address": "8003C760",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08",
+      "address": "8004B7E0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08",
+      "address": "8004E71C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08",
+      "address": "8004E9B4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08",
+      "address": "8004F4C0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08",
+      "address": "8004F6E8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08",
+      "address": "80051244",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08",
+      "address": "800524D8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08",
+      "address": "800526D8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08",
+      "address": "80060224",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08",
+      "address": "800620F8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "80026C6C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "8003A744",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "8003C760",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "8004B7E0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "8004E71C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "8004E9B4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "8004F4C0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "8004F6E8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "80051244",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "800524D8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "800526D8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "80060224",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level08_ptbr",
+      "address": "800620F8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09",
+      "address": "80026C6C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09",
+      "address": "8003A3A0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09",
+      "address": "8003C358",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09",
+      "address": "8004A38C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09",
+      "address": "8004D2D8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09",
+      "address": "8004D570",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09",
+      "address": "8004E064",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09",
+      "address": "8004E27C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09",
+      "address": "8004FDF4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09",
+      "address": "800511D8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09",
+      "address": "80051384",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09",
+      "address": "8005F370",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09",
+      "address": "8006124C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "80026C6C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8003A3A0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8003C358",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8004A38C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8004D2D8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8004D570",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8004E064",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8004E27C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8004FDF4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "800511D8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "80051384",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8005F370",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level09_ptbr",
+      "address": "8006124C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10",
+      "address": "80026C68",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10",
+      "address": "8003B4AC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10",
+      "address": "8003D8D0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10",
+      "address": "8004D95C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10",
+      "address": "800509EC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10",
+      "address": "80050C84",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10",
+      "address": "800517EC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10",
+      "address": "80051A8C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10",
+      "address": "800535CC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10",
+      "address": "80054A8C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10",
+      "address": "80054C9C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10",
+      "address": "80061674",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10",
+      "address": "80063564",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10",
+      "address": "800647DC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10",
+      "address": "80070F98",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10",
+      "address": "80074264",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10",
+      "address": "80088D14",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80026C68",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "8003B4AC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "8003D8D0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "8004D95C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "800509EC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80050C84",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "800517EC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80051A8C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "800535CC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80054A8C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80054C9C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80061674",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80063564",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "800647DC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80070F98",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80074264",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level10_ptbr",
+      "address": "80088D14",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11",
+      "address": "80026C6C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11",
+      "address": "80039E60",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11",
+      "address": "8003BE7C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11",
+      "address": "80049C48",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11",
+      "address": "8004CB84",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11",
+      "address": "8004CE1C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11",
+      "address": "8004D908",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11",
+      "address": "8004DB20",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11",
+      "address": "8004F690",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11",
+      "address": "8005090C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11",
+      "address": "80050AB8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11",
+      "address": "8005D5E0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11",
+      "address": "8005F4BC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "80026C6C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "80039E60",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "8003BE7C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "80049C48",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "8004CB84",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "8004CE1C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "8004D908",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "8004DB20",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "8004F690",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "8005090C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "80050AB8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "8005D5E0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level11_ptbr",
+      "address": "8005F4BC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12",
+      "address": "80026C64",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12",
+      "address": "8003B5D8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12",
+      "address": "8003DE28",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12",
+      "address": "800522C0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12",
+      "address": "80055360",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12",
+      "address": "800555F8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12",
+      "address": "80056110",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12",
+      "address": "80056364",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12",
+      "address": "80057E88",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12",
+      "address": "80059040",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12",
+      "address": "800591EC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12",
+      "address": "800660F4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12",
+      "address": "800672E0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12",
+      "address": "8006FE9C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12",
+      "address": "80073168",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "80026C64",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "8003B5D8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "8003DE28",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "800522C0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "80055360",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "800555F8",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "80056110",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "80056364",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "80057E88",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "80059040",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "800591EC",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "800660F4",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "800672E0",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "8006FE9C",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    },
+    {
+      "overlay": "level12_ptbr",
+      "address": "80073168",
+      "mode": "post",
+      "target": "TomorrowNeverDies.WideSpace.Exit"
+    }
+  ]
+}

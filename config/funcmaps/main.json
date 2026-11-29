@@ -1,0 +1,1085 @@
+{
+  "functions": [
+    {
+      "address": "0x80010000",
+      "name": "func_80010000",
+      "size": 428
+    },
+    {
+      "address": "0x800101AC",
+      "name": "func_800101AC",
+      "size": 276
+    },
+    {
+      "address": "0x800102C0",
+      "name": "func_800102C0",
+      "size": 716
+    },
+    {
+      "address": "0x8001058C",
+      "name": "func_8001058C",
+      "size": 8
+    },
+    {
+      "address": "0x80010594",
+      "name": "func_80010594",
+      "size": 8
+    },
+    {
+      "address": "0x8001059C",
+      "name": "func_8001059C",
+      "size": 64
+    },
+    {
+      "address": "0x800105DC",
+      "name": "func_800105DC",
+      "size": 72
+    },
+    {
+      "address": "0x80010624",
+      "name": "func_80010624",
+      "size": 1548
+    },
+    {
+      "address": "0x80010C30",
+      "name": "func_80010C30",
+      "size": 176
+    },
+    {
+      "address": "0x80010CE0",
+      "name": "func_80010CE0",
+      "size": 64
+    },
+    {
+      "address": "0x80010D20",
+      "name": "func_80010D20",
+      "size": 384
+    },
+    {
+      "address": "0x80010EA0",
+      "name": "func_80010EA0",
+      "size": 12
+    },
+    {
+      "address": "0x80010EAC",
+      "name": "func_80010EAC",
+      "size": 408
+    },
+    {
+      "address": "0x80011044",
+      "name": "func_80011044",
+      "size": 240
+    },
+    {
+      "address": "0x80011134",
+      "name": "func_80011134",
+      "size": 204
+    },
+    {
+      "address": "0x80011200",
+      "name": "func_80011200",
+      "size": 44
+    },
+    {
+      "address": "0x8001122C",
+      "name": "func_8001122C",
+      "size": 272
+    },
+    {
+      "address": "0x8001133C",
+      "name": "sprintf",
+      "size": 2180
+    },
+    {
+      "address": "0x80011BCC",
+      "name": "ResetCallback",
+      "size": 48
+    },
+    {
+      "address": "0x80011BFC",
+      "name": "InterruptCallback",
+      "size": 48
+    },
+    {
+      "address": "0x80011C2C",
+      "name": "DMACallback",
+      "size": 48
+    },
+    {
+      "address": "0x80011C5C",
+      "name": "StopCallback",
+      "size": 48
+    },
+    {
+      "address": "0x80011C8C",
+      "name": "func_80011C8C",
+      "size": 16
+    },
+    {
+      "address": "0x80011C9C",
+      "name": "SetIntrMask",
+      "size": 24
+    },
+    {
+      "address": "0x80011CB4",
+      "name": "func_80011CB4",
+      "size": 216
+    },
+    {
+      "address": "0x80011D8C",
+      "name": "func_80011D8C",
+      "size": 464
+    },
+    {
+      "address": "0x80011F5C",
+      "name": "func_80011F5C",
+      "size": 328
+    },
+    {
+      "address": "0x800120A4",
+      "name": "func_800120A4",
+      "size": 160
+    },
+    {
+      "address": "0x80012144",
+      "name": "func_80012144",
+      "size": 120
+    },
+    {
+      "address": "0x800121BC",
+      "name": "func_800121BC",
+      "size": 36
+    },
+    {
+      "address": "0x800121E0",
+      "name": "LoadClut",
+      "size": 100
+    },
+    {
+      "address": "0x80012250",
+      "name": "ResetGraph",
+      "size": 372
+    },
+    {
+      "address": "0x800123C4",
+      "name": "SetDispMask",
+      "size": 152
+    },
+    {
+      "address": "0x8001245C",
+      "name": "DrawSync",
+      "size": 104
+    },
+    {
+      "address": "0x800124C4",
+      "name": "func_800124C4",
+      "size": 284
+    },
+    {
+      "address": "0x800125E0",
+      "name": "ClearImage",
+      "size": 144
+    },
+    {
+      "address": "0x80012670",
+      "name": "LoadImage",
+      "size": 96
+    },
+    {
+      "address": "0x800126D0",
+      "name": "ClearOTag",
+      "size": 200
+    },
+    {
+      "address": "0x80012798",
+      "name": "DrawOTag",
+      "size": 112
+    },
+    {
+      "address": "0x80012808",
+      "name": "PutDrawEnv",
+      "size": 192
+    },
+    {
+      "address": "0x800128C8",
+      "name": "PutDispEnv",
+      "size": 1272
+    },
+    {
+      "address": "0x80012DC0",
+      "name": "SetDrawEnv",
+      "size": 504
+    },
+    {
+      "address": "0x80012FB8",
+      "name": "func_80012FB8",
+      "size": 624
+    },
+    {
+      "address": "0x80013228",
+      "name": "func_80013228",
+      "size": 32
+    },
+    {
+      "address": "0x80013248",
+      "name": "func_80013248",
+      "size": 152
+    },
+    {
+      "address": "0x800132E0",
+      "name": "func_800132E0",
+      "size": 152
+    },
+    {
+      "address": "0x80013378",
+      "name": "func_80013378",
+      "size": 28
+    },
+    {
+      "address": "0x80013394",
+      "name": "func_80013394",
+      "size": 128
+    },
+    {
+      "address": "0x80013414",
+      "name": "func_80013414",
+      "size": 24
+    },
+    {
+      "address": "0x8001342C",
+      "name": "func_8001342C",
+      "size": 224
+    },
+    {
+      "address": "0x8001350C",
+      "name": "func_8001350C",
+      "size": 560
+    },
+    {
+      "address": "0x8001373C",
+      "name": "func_8001373C",
+      "size": 572
+    },
+    {
+      "address": "0x80013978",
+      "name": "func_80013978",
+      "size": 640
+    },
+    {
+      "address": "0x80013BF8",
+      "name": "func_80013BF8",
+      "size": 36
+    },
+    {
+      "address": "0x80013C1C",
+      "name": "func_80013C1C",
+      "size": 20
+    },
+    {
+      "address": "0x80013C30",
+      "name": "func_80013C30",
+      "size": 64
+    },
+    {
+      "address": "0x80013C70",
+      "name": "func_80013C70",
+      "size": 72
+    },
+    {
+      "address": "0x80013CB8",
+      "name": "func_80013CB8",
+      "size": 48
+    },
+    {
+      "address": "0x80013CE8",
+      "name": "func_80013CE8",
+      "size": 36
+    },
+    {
+      "address": "0x80013D0C",
+      "name": "func_80013D0C",
+      "size": 688
+    },
+    {
+      "address": "0x80013FBC",
+      "name": "func_80013FBC",
+      "size": 608
+    },
+    {
+      "address": "0x8001421C",
+      "name": "func_8001421C",
+      "size": 336
+    },
+    {
+      "address": "0x8001436C",
+      "name": "func_8001436C",
+      "size": 316
+    },
+    {
+      "address": "0x800144A8",
+      "name": "func_800144A8",
+      "size": 52
+    },
+    {
+      "address": "0x800144DC",
+      "name": "func_800144DC",
+      "size": 324
+    },
+    {
+      "address": "0x80014620",
+      "name": "func_80014620",
+      "size": 160
+    },
+    {
+      "address": "0x800146C0",
+      "name": "_GPU_ResetCallback",
+      "size": 40
+    },
+    {
+      "address": "0x800146E8",
+      "name": "func_800146E8",
+      "size": 36
+    },
+    {
+      "address": "0x80014710",
+      "name": "CdInit",
+      "size": 144
+    },
+    {
+      "address": "0x800147A0",
+      "name": "func_800147A0",
+      "size": 60
+    },
+    {
+      "address": "0x800147DC",
+      "name": "func_800147DC",
+      "size": 40
+    },
+    {
+      "address": "0x80014804",
+      "name": "func_80014804",
+      "size": 40
+    },
+    {
+      "address": "0x8001482C",
+      "name": "func_8001482C",
+      "size": 40
+    },
+    {
+      "address": "0x80014860",
+      "name": "GsInitGraph",
+      "size": 116
+    },
+    {
+      "address": "0x800148D4",
+      "name": "func_800148D4",
+      "size": 284
+    },
+    {
+      "address": "0x800149F0",
+      "name": "GsInitGraph2",
+      "size": 104
+    },
+    {
+      "address": "0x80014A58",
+      "name": "func_80014A58",
+      "size": 544
+    },
+    {
+      "address": "0x80014C78",
+      "name": "func_80014C78",
+      "size": 12
+    },
+    {
+      "address": "0x80014C88",
+      "name": "SetPolyG4",
+      "size": 20
+    },
+    {
+      "address": "0x80014CA8",
+      "name": "SsInit",
+      "size": 56
+    },
+    {
+      "address": "0x80014D90",
+      "name": "__main",
+      "size": 112
+    },
+    {
+      "address": "0x80014E00",
+      "name": "GsSwapDispBuff",
+      "size": 164
+    },
+    {
+      "address": "0x80014EB0",
+      "name": "func_80014EB0",
+      "size": 32
+    },
+    {
+      "address": "0x80014ED0",
+      "name": "func_80014ED0",
+      "size": 148
+    },
+    {
+      "address": "0x80014F64",
+      "name": "func_80014F64",
+      "size": 12
+    },
+    {
+      "address": "0x80014F74",
+      "name": "StartRCnt",
+      "size": 48
+    },
+    {
+      "address": "0x80014FA4",
+      "name": "GsGetTimInfo",
+      "size": 228
+    },
+    {
+      "address": "0x80015094",
+      "name": "func_80015094",
+      "size": 12
+    },
+    {
+      "address": "0x800150A4",
+      "name": "func_800150A4",
+      "size": 12
+    },
+    {
+      "address": "0x800150B4",
+      "name": "ExitCriticalSection",
+      "size": 16
+    },
+    {
+      "address": "0x800150C4",
+      "name": "SetPolyFT4",
+      "size": 20
+    },
+    {
+      "address": "0x800150E4",
+      "name": "AddPrim",
+      "size": 60
+    },
+    {
+      "address": "0x80015124",
+      "name": "func_80015124",
+      "size": 12
+    },
+    {
+      "address": "0x80015134",
+      "name": "SetSemiTrans",
+      "size": 40
+    },
+    {
+      "address": "0x80015164",
+      "name": "GsDefDispBuff",
+      "size": 152
+    },
+    {
+      "address": "0x80015204",
+      "name": "SetSp",
+      "size": 12
+    },
+    {
+      "address": "0x80015214",
+      "name": "SetDefDrawEnv",
+      "size": 180
+    },
+    {
+      "address": "0x800152D4",
+      "name": "SetDefDispEnv",
+      "size": 60
+    },
+    {
+      "address": "0x80015314",
+      "name": "EnterCriticalSection",
+      "size": 16
+    },
+    {
+      "address": "0x80015324",
+      "name": "func_80015324",
+      "size": 52
+    },
+    {
+      "address": "0x80015358",
+      "name": "func_80015358",
+      "size": 628
+    },
+    {
+      "address": "0x800155CC",
+      "name": "func_800155CC",
+      "size": 208
+    },
+    {
+      "address": "0x8001569C",
+      "name": "func_8001569C",
+      "size": 488
+    },
+    {
+      "address": "0x80015884",
+      "name": "CdRead",
+      "size": 412
+    },
+    {
+      "address": "0x80015A20",
+      "name": "CdReadSync",
+      "size": 260
+    },
+    {
+      "address": "0x80015B24",
+      "name": "func_80015B24",
+      "size": 192
+    },
+    {
+      "address": "0x80015BE4",
+      "name": "PCopen",
+      "size": 32
+    },
+    {
+      "address": "0x80015C04",
+      "name": "CdSearchFile",
+      "size": 728
+    },
+    {
+      "address": "0x80015EDC",
+      "name": "func_80015EDC",
+      "size": 32
+    },
+    {
+      "address": "0x80015EFC",
+      "name": "func_80015EFC",
+      "size": 708
+    },
+    {
+      "address": "0x800161C0",
+      "name": "func_800161C0",
+      "size": 164
+    },
+    {
+      "address": "0x80016264",
+      "name": "func_80016264",
+      "size": 668
+    },
+    {
+      "address": "0x80016500",
+      "name": "func_80016500",
+      "size": 104
+    },
+    {
+      "address": "0x80016574",
+      "name": "func_80016574",
+      "size": 16
+    },
+    {
+      "address": "0x80016584",
+      "name": "func_80016584",
+      "size": 16
+    },
+    {
+      "address": "0x80016594",
+      "name": "func_80016594",
+      "size": 12
+    },
+    {
+      "address": "0x800165A0",
+      "name": "CdFlush",
+      "size": 32
+    },
+    {
+      "address": "0x800165C0",
+      "name": "CdReady",
+      "size": 32
+    },
+    {
+      "address": "0x800165E0",
+      "name": "CdSyncCallback",
+      "size": 20
+    },
+    {
+      "address": "0x800165F4",
+      "name": "CdReadyCallback",
+      "size": 20
+    },
+    {
+      "address": "0x80016608",
+      "name": "CdControl",
+      "size": 316
+    },
+    {
+      "address": "0x80016744",
+      "name": "CdControlF",
+      "size": 308
+    },
+    {
+      "address": "0x80016878",
+      "name": "CdControlB",
+      "size": 332
+    },
+    {
+      "address": "0x800169C4",
+      "name": "CdGetSector",
+      "size": 32
+    },
+    {
+      "address": "0x800169E4",
+      "name": "CdGetSector2",
+      "size": 32
+    },
+    {
+      "address": "0x80016A04",
+      "name": "func_80016A04",
+      "size": 36
+    },
+    {
+      "address": "0x80016A28",
+      "name": "CdDataSync",
+      "size": 32
+    },
+    {
+      "address": "0x80016A48",
+      "name": "func_80016A48",
+      "size": 260
+    },
+    {
+      "address": "0x80016B4C",
+      "name": "func_80016B4C",
+      "size": 128
+    },
+    {
+      "address": "0x80016BCC",
+      "name": "CdReadFile",
+      "size": 376
+    },
+    {
+      "address": "0x80016D44",
+      "name": "PClseek",
+      "size": 36
+    },
+    {
+      "address": "0x80016D68",
+      "name": "PCclose",
+      "size": 16
+    },
+    {
+      "address": "0x80016D78",
+      "name": "VSync",
+      "size": 376
+    },
+    {
+      "address": "0x80016EF0",
+      "name": "func_80016EF0",
+      "size": 152
+    },
+    {
+      "address": "0x80016F88",
+      "name": "func_80016F88",
+      "size": 12
+    },
+    {
+      "address": "0x80016F98",
+      "name": "func_80016F98",
+      "size": 12
+    },
+    {
+      "address": "0x80016FA8",
+      "name": "memmove",
+      "size": 108
+    },
+    {
+      "address": "0x80017018",
+      "name": "func_80017018",
+      "size": 12
+    },
+    {
+      "address": "0x80017028",
+      "name": "func_80017028",
+      "size": 12
+    },
+    {
+      "address": "0x80017038",
+      "name": "startIntrVSync",
+      "size": 88
+    },
+    {
+      "address": "0x80017090",
+      "name": "func_80017090",
+      "size": 108
+    },
+    {
+      "address": "0x800170FC",
+      "name": "func_800170FC",
+      "size": 44
+    },
+    {
+      "address": "0x80017128",
+      "name": "func_80017128",
+      "size": 36
+    },
+    {
+      "address": "0x80017158",
+      "name": "startIntrDMA",
+      "size": 76
+    },
+    {
+      "address": "0x800171A4",
+      "name": "func_800171A4",
+      "size": 384
+    },
+    {
+      "address": "0x80017324",
+      "name": "func_80017324",
+      "size": 172
+    },
+    {
+      "address": "0x800173D0",
+      "name": "func_800173D0",
+      "size": 36
+    },
+    {
+      "address": "0x80017400",
+      "name": "func_80017400",
+      "size": 12
+    },
+    {
+      "address": "0x80017418",
+      "name": "func_80017418",
+      "size": 12
+    },
+    {
+      "address": "0x80017428",
+      "name": "func_80017428",
+      "size": 12
+    },
+    {
+      "address": "0x80017438",
+      "name": "func_80017438",
+      "size": 12
+    },
+    {
+      "address": "0x80017448",
+      "name": "func_80017448",
+      "size": 12
+    },
+    {
+      "address": "0x80017458",
+      "name": "GetClut",
+      "size": 24
+    },
+    {
+      "address": "0x80017478",
+      "name": "func_80017478",
+      "size": 12
+    },
+    {
+      "address": "0x80017488",
+      "name": "func_80017488",
+      "size": 12
+    },
+    {
+      "address": "0x80017498",
+      "name": "func_80017498",
+      "size": 16
+    },
+    {
+      "address": "0x800174B4",
+      "name": "func_800174B4",
+      "size": 1372
+    },
+    {
+      "address": "0x80017A10",
+      "name": "CD_sync",
+      "size": 640
+    },
+    {
+      "address": "0x80017C90",
+      "name": "CD_ready",
+      "size": 712
+    },
+    {
+      "address": "0x80017F58",
+      "name": "CD_cw",
+      "size": 1036
+    },
+    {
+      "address": "0x80018364",
+      "name": "CD_flush",
+      "size": 212
+    },
+    {
+      "address": "0x80018438",
+      "name": "CD_initvol",
+      "size": 240
+    },
+    {
+      "address": "0x80018528",
+      "name": "CD_init",
+      "size": 480
+    },
+    {
+      "address": "0x80018708",
+      "name": "CD_datasync",
+      "size": 360
+    },
+    {
+      "address": "0x80018870",
+      "name": "CD_getsector",
+      "size": 256
+    },
+    {
+      "address": "0x80018970",
+      "name": "CD_getsector2",
+      "size": 236
+    },
+    {
+      "address": "0x80018A5C",
+      "name": "func_80018A5C",
+      "size": 12
+    },
+    {
+      "address": "0x80018A68",
+      "name": "func_80018A68",
+      "size": 216
+    },
+    {
+      "address": "0x80018B40",
+      "name": "func_80018B40",
+      "size": 12
+    },
+    {
+      "address": "0x80018B50",
+      "name": "gte_init",
+      "size": 76
+    },
+    {
+      "address": "0x80018BA0",
+      "name": "GsSetDrawBuffClip",
+      "size": 120
+    },
+    {
+      "address": "0x80018C20",
+      "name": "GsSetDrawBuffOffset",
+      "size": 264
+    },
+    {
+      "address": "0x80018D30",
+      "name": "Gssub_make_matrix",
+      "size": 200
+    },
+    {
+      "address": "0x80018E00",
+      "name": "SpuInit",
+      "size": 32
+    },
+    {
+      "address": "0x80018E20",
+      "name": "SpuClearReverbWorkArea",
+      "size": 404
+    },
+    {
+      "address": "0x80018FC0",
+      "name": "_SsInit",
+      "size": 160
+    },
+    {
+      "address": "0x80019060",
+      "name": "func_80019060",
+      "size": 12
+    },
+    {
+      "address": "0x80019078",
+      "name": "func_80019078",
+      "size": 12
+    },
+    {
+      "address": "0x80019090",
+      "name": "_SN_read",
+      "size": 24
+    },
+    {
+      "address": "0x800190A8",
+      "name": "func_800190A8",
+      "size": 12
+    },
+    {
+      "address": "0x800190B8",
+      "name": "func_800190B8",
+      "size": 12
+    },
+    {
+      "address": "0x800190C8",
+      "name": "func_800190C8",
+      "size": 12
+    },
+    {
+      "address": "0x800190D8",
+      "name": "func_800190D8",
+      "size": 12
+    },
+    {
+      "address": "0x800190F0",
+      "name": "InitGeom",
+      "size": 128
+    },
+    {
+      "address": "0x80019178",
+      "name": "SetFarColor",
+      "size": 32
+    },
+    {
+      "address": "0x80019198",
+      "name": "SetGeomOffset",
+      "size": 24
+    },
+    {
+      "address": "0x800191B8",
+      "name": "_SpuInit",
+      "size": 232
+    },
+    {
+      "address": "0x800192A0",
+      "name": "SpuStart",
+      "size": 112
+    },
+    {
+      "address": "0x80019318",
+      "name": "_SpuIsInAllocateArea_",
+      "size": 140
+    },
+    {
+      "address": "0x800193A8",
+      "name": "_spu_init",
+      "size": 640
+    },
+    {
+      "address": "0x80019628",
+      "name": "func_80019628",
+      "size": 448
+    },
+    {
+      "address": "0x800197E8",
+      "name": "_spu_FiDMA",
+      "size": 188
+    },
+    {
+      "address": "0x800198A4",
+      "name": "_spu_t",
+      "size": 640
+    },
+    {
+      "address": "0x80019B24",
+      "name": "_spu_FsetRXX",
+      "size": 68
+    },
+    {
+      "address": "0x80019B68",
+      "name": "_spu_FsetRXXa",
+      "size": 164
+    },
+    {
+      "address": "0x80019C0C",
+      "name": "_spu_FsetPCR",
+      "size": 88
+    },
+    {
+      "address": "0x80019C64",
+      "name": "func_80019C64",
+      "size": 40
+    },
+    {
+      "address": "0x80019C8C",
+      "name": "func_80019C8C",
+      "size": 40
+    },
+    {
+      "address": "0x80019CB4",
+      "name": "_spu_Fw1ts",
+      "size": 92
+    },
+    {
+      "address": "0x80019D1C",
+      "name": "func_80019D1C",
+      "size": 12
+    },
+    {
+      "address": "0x80019D2C",
+      "name": "_SsVmInit",
+      "size": 848
+    },
+    {
+      "address": "0x8001A07C",
+      "name": "_patch_gte",
+      "size": 172
+    },
+    {
+      "address": "0x8001A15C",
+      "name": "_SpuDataCallback",
+      "size": 36
+    },
+    {
+      "address": "0x8001A18C",
+      "name": "_spu_setInTransfer",
+      "size": 40
+    },
+    {
+      "address": "0x8001A1B4",
+      "name": "SpuInitMalloc",
+      "size": 84
+    },
+    {
+      "address": "0x8001A214",
+      "name": "_SsVmFlush",
+      "size": 1156
+    },
+    {
+      "address": "0x8001A6A4",
+      "name": "SpuSetVoiceAttr",
+      "size": 1528
+    },
+    {
+      "address": "0x8001ACA4",
+      "name": "_SsVmKeyOffNow",
+      "size": 192
+    },
+    {
+      "address": "0x8001AD64",
+      "name": "func_8001AD64",
+      "size": 12
+    },
+    {
+      "address": "0x8001AD74",
+      "name": "SpuGetVoiceEnvelope",
+      "size": 28
+    },
+    {
+      "address": "0x8001AD94",
+      "name": "SpuSetNoiseVoice",
+      "size": 36
+    },
+    {
+      "address": "0x8001ADC4",
+      "name": "SpuSetKey",
+      "size": 444
+    },
+    {
+      "address": "0x8001AF84",
+      "name": "SpuSetReverbVoice",
+      "size": 36
+    },
+    {
+      "address": "0x8001AFB4",
+      "name": "_spu_note2pitch",
+      "size": 208
+    },
+    {
+      "address": "0x8001B084",
+      "name": "_SpuSetAnyVoice",
+      "size": 700
+    },
+    {
+      "address": "0x8001CD8C",
+      "name": "func_8001CD8C",
+      "size": 64
+    }
+  ],
+  "labels": []
+}

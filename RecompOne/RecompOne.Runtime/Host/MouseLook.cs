@@ -1,0 +1,39 @@
+namespace RecompOne.Runtime.Host;
+
+// Mouse look for games without mouse support: while the hold binding is down (or always), mouse motion is
+// turned into a pad stick deflection on port 1. The game sees an analog controller being moved.
+public sealed class MouseLook
+{
+    public static MouseLook Settings { get; set; } = new();
+
+    public bool Enabled { get; set; }
+
+    // binding(s) that activate it, same names as KeyBindings ("MouseRight", "ShiftLeft", "A|B")
+    public string Hold { get; set; } = "MouseRight";
+
+    // active all the time instead of only while Hold is down
+    public bool Always { get; set; }
+
+    // full deflection at this many pixels per millisecond divided into 1 (higher = faster)
+    public float Sensitivity { get; set; } = 1.0f;
+
+    // minimum deflection once the mouse moves, to get past the game's own stick dead zone (0-1)
+    public float StickDeadzone { get; set; } = 0.25f;
+
+    // how long mouse motion keeps the stick deflected; covers games that read the pad at 20-30 Hz
+    public double SmoothingMs { get; set; } = 45.0;
+
+    public bool InvertY { get; set; }
+
+    // when the hold binding is up, horizontal mouse motion still drives the stick X axis (turning)
+    public bool IdleTurn { get; set; }
+
+    // sensitivity used for that turning
+    public float TurnSensitivity { get; set; } = 1.0f;
+
+    // drive the right stick instead of the left one
+    public bool RightStick { get; set; }
+
+    // hide and lock the cursor while active so motion is never stopped by the screen edge
+    public bool CaptureCursor { get; set; } = true;
+}

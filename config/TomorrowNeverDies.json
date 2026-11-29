@@ -1,0 +1,292 @@
+{
+  "game": {
+    "id": "SLUS-00975",
+    "name": "TomorrowNeverDies",
+    "output": "../generated"
+  },
+  "cue": "../disc/007 - Tomorrow Never Dies (USA).cue",
+  "funcMap": "funcmaps/main.json",
+  "linearSweep": true,
+  "overlays": [
+    {
+      "name": "level01",
+      "funcMap": "funcmaps/level01.json",
+      "base": "0x80025690",
+      "file": "L01/LEVEL01.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8002AB98"
+        }
+      ]
+    },
+    {
+      "name": "level01_ptbr",
+      "funcMap": "funcmaps/level01_ptbr.json",
+      "base": "0x80025690",
+      "file": "L01/LEVEL01.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8002AB98"
+        }
+      ],
+      "cue": "../disc/007 - Tomorrow Never Dies (PT-BR).cue"
+    },
+    {
+      "name": "level02",
+      "funcMap": "funcmaps/level02.json",
+      "base": "0x80025690",
+      "file": "L02/LEVEL02.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8002A84C"
+        }
+      ]
+    },
+    {
+      "name": "level02_ptbr",
+      "funcMap": "funcmaps/level02_ptbr.json",
+      "base": "0x80025690",
+      "file": "L02/LEVEL02.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8002A84C"
+        }
+      ],
+      "cue": "../disc/007 - Tomorrow Never Dies (PT-BR).cue"
+    },
+    {
+      "name": "level03",
+      "funcMap": "funcmaps/level03.json",
+      "base": "0x80025690",
+      "file": "L03/LEVEL03.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8002A840"
+        }
+      ]
+    },
+    {
+      "name": "level03_ptbr",
+      "funcMap": "funcmaps/level03_ptbr.json",
+      "base": "0x80025690",
+      "file": "L03/LEVEL03.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8002A840"
+        }
+      ],
+      "cue": "../disc/007 - Tomorrow Never Dies (PT-BR).cue"
+    },
+    {
+      "name": "level05",
+      "funcMap": "funcmaps/level05.json",
+      "base": "0x80025690",
+      "file": "L05/LEVEL05.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8002ABEC"
+        }
+      ]
+    },
+    {
+      "name": "level05_ptbr",
+      "funcMap": "funcmaps/level05_ptbr.json",
+      "base": "0x80025690",
+      "file": "L05/LEVEL05.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8002ABEC"
+        }
+      ],
+      "cue": "../disc/007 - Tomorrow Never Dies (PT-BR).cue"
+    },
+    {
+      "name": "level07",
+      "funcMap": "funcmaps/level07.json",
+      "base": "0x80025690",
+      "file": "L07/LEVEL07.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8002A770"
+        }
+      ]
+    },
+    {
+      "name": "level07_ptbr",
+      "funcMap": "funcmaps/level07_ptbr.json",
+      "base": "0x80025690",
+      "file": "L07/LEVEL07.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8002A770"
+        }
+      ],
+      "cue": "../disc/007 - Tomorrow Never Dies (PT-BR).cue"
+    },
+    {
+      "name": "level08",
+      "funcMap": "funcmaps/level08.json",
+      "base": "0x80025690",
+      "file": "L08/LEVEL08.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8002A84C"
+        }
+      ]
+    },
+    {
+      "name": "level08_ptbr",
+      "funcMap": "funcmaps/level08_ptbr.json",
+      "base": "0x80025690",
+      "file": "L08/LEVEL08.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8002A84C"
+        }
+      ],
+      "cue": "../disc/007 - Tomorrow Never Dies (PT-BR).cue"
+    },
+    {
+      "name": "level09",
+      "funcMap": "funcmaps/level09.json",
+      "base": "0x80025690",
+      "file": "L09/LEVEL09.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8002A84C"
+        }
+      ]
+    },
+    {
+      "name": "level09_ptbr",
+      "funcMap": "funcmaps/level09_ptbr.json",
+      "base": "0x80025690",
+      "file": "L09/LEVEL09.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8002A84C"
+        }
+      ],
+      "cue": "../disc/007 - Tomorrow Never Dies (PT-BR).cue"
+    },
+    {
+      "name": "level10",
+      "funcMap": "funcmaps/level10.json",
+      "base": "0x80025690",
+      "file": "L10/LEVEL10.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8002A76C"
+        }
+      ]
+    },
+    {
+      "name": "level10_ptbr",
+      "funcMap": "funcmaps/level10_ptbr.json",
+      "base": "0x80025690",
+      "file": "L10/LEVEL10.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8002A76C"
+        }
+      ],
+      "cue": "../disc/007 - Tomorrow Never Dies (PT-BR).cue"
+    },
+    {
+      "name": "level11",
+      "funcMap": "funcmaps/level11.json",
+      "base": "0x80025690",
+      "file": "L11/LEVEL11.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8002A770"
+        }
+      ]
+    },
+    {
+      "name": "level11_ptbr",
+      "funcMap": "funcmaps/level11_ptbr.json",
+      "base": "0x80025690",
+      "file": "L11/LEVEL11.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8002A770"
+        }
+      ],
+      "cue": "../disc/007 - Tomorrow Never Dies (PT-BR).cue"
+    },
+    {
+      "name": "level12",
+      "funcMap": "funcmaps/level12.json",
+      "base": "0x80025690",
+      "file": "L12/LEVEL12.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8002A768"
+        }
+      ]
+    },
+    {
+      "name": "level12_ptbr",
+      "funcMap": "funcmaps/level12_ptbr.json",
+      "base": "0x80025690",
+      "file": "L12/LEVEL12.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8002A768"
+        }
+      ],
+      "cue": "../disc/007 - Tomorrow Never Dies (PT-BR).cue"
+    },
+    {
+      "name": "shell",
+      "funcMap": "funcmaps/shell.json",
+      "base": "0x80025690",
+      "file": "SHDATA/SHELL.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8004FE90"
+        }
+      ]
+    },
+    {
+      "name": "shell_ptbr",
+      "funcMap": "funcmaps/shell_ptbr.json",
+      "base": "0x80025690",
+      "file": "SHDATA/SHELL.EXE",
+      "skip": 2048,
+      "functions": [
+        {
+          "address": "8004FE90"
+        }
+      ],
+      "cue": "../disc/007 - Tomorrow Never Dies (PT-BR).cue"
+    }
+  ],
+  "pointerScan": true,
+  "preciseAll": true,
+  "include": [
+    "widescreen.json"
+  ]
+}

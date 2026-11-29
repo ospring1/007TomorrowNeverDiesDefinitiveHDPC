@@ -1,0 +1,21 @@
+bin/
+obj/
+.idea/
+.vs/
+*.sav
+*.chd
+
+# game data and local runtime folders (project root only)
+/disc/
+/game/
+/generated/
+/publish/
+/debug_dump/
+/recordings/
+/shaders/
+/packs/
+/replacements/
+/mods/.cache
+/.modhub/
+/settings.json
+/interface.ini

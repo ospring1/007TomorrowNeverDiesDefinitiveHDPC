@@ -1,0 +1,36 @@
+{
+    "strings": {
+        "widescreen.aspect": {
+            "en": "Aspect ratio",
+            "pt-BR": "Proporção de tela"
+        },
+        "widescreen.aspect_hint": {
+            "en": "Widescreen shows more of the world at the sides; the HUD keeps its shape",
+            "pt-BR": "Widescreen mostra mais do cenário nas laterais; o HUD mantém o formato"
+        },
+        "widescreen.original": {
+            "en": "Original (4:3)",
+            "pt-BR": "Original (4:3)"
+        },
+        "widescreen.custom": {
+            "en": "Custom",
+            "pt-BR": "Personalizada"
+        },
+        "widescreen.stretch_2d": {
+            "en": "Fill the screen on menus and videos",
+            "pt-BR": "Preencher a tela em menus e vídeos"
+        },
+        "widescreen.wide_space": {
+            "en": "Full widescreen in missions",
+            "pt-BR": "Widescreen completo nas missões"
+        },
+        "widescreen.wide_space_hint": {
+            "en": "The game draws the whole wide picture: nothing is cut at the sides and the HUD goes to the screen edges",
+            "pt-BR": "O jogo desenha a imagem larga inteira: nada é cortado nas laterais e o HUD vai para as bordas da tela"
+        },
+        "widescreen.stretch_2d_hint": {
+            "en": "Menus, title and loading screens and movies are 4:3 pictures; this stretches them to the screen",
+            "pt-BR": "Menus, abertura, telas de carregamento e vídeos são imagens 4:3; esta opção estica para a tela"
+        }
+    }
+}

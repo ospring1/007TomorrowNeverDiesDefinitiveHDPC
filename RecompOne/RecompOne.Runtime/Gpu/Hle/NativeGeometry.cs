@@ -1,0 +1,332 @@
+using System.Numerics;
+
+namespace RecompOne.Runtime.Hle;
+
+//servers for sending float data for the gpu for the game patches
+
+public readonly record struct NativeVertex(Vector3 Camera, Vector2 Screen, int Transform)
+{
+    public bool IgnoreDepth { get; init; }
+}
+
+public readonly record struct SceneLight(Vector3 Position, Vector3 Color, float Radius);
+
+public static class NativeGeometry
+{
+    private static readonly Lock LightGate = new();
+    private static List<SceneLight> _lights = [];
+    private static List<SceneLight> _finishedLights = [];
+
+    private readonly record struct Entry(uint Word, NativeVertex Vertex);
+    private static readonly Dictionary<uint, Entry> Vertices = new();
+    private static Dictionary<uint, NativeVertex> _anchors = new();
+    private static Dictionary<uint, NativeVertex> _staleAnchors = new();
+    private static Dictionary<uint, NativeVertex> _olderAnchors = new();
+    public static long OlderHits;
+    private static HashSet<uint> _conflicts = [];
+    private static HashSet<uint> _staleConflicts = [];
+    private static HashSet<uint> _olderConflicts = [];
+    private const float AnchorTolerance = 0.01f;
+    private static bool _enabled;
+    public static bool DepthBuffer { get; set; }
+    
+    public static bool Enabled
+    {
+        get => _enabled;
+        set
+        {
+            _enabled = value;
+            if (value) return;
+            Vertices.Clear();
+            _anchors.Clear();
+            _staleAnchors.Clear();
+            _conflicts.Clear();
+            _staleConflicts.Clear();
+            _olderAnchors.Clear();
+            _olderConflicts.Clear();
+            lock (LightGate)
+            {
+                _lights.Clear();
+                _finishedLights.Clear();
+            }
+        }
+    }
+
+    public static void Light(in SceneLight light)
+    {
+        if (Enabled) _lights.Add(light);
+    }
+
+    public static void SnapshotLights(List<SceneLight> into)
+    {
+        into.Clear();
+        lock (LightGate) into.AddRange(_finishedLights);
+    }
+
+    public static bool HasAnchors => _anchors.Count > 0 || _staleAnchors.Count > 0;
+
+    // Games that project a model's vertices into a table and then copy the screen words into the
+    // primitives lose the address link; with this on, every projection is also indexed by its screen
+    // word and a primitive vertex without an address match is resolved through it (ambiguous words,
+    // two different points on the same pixel, are skipped).
+    public static bool AnchorFallback { get; set; }
+
+    // diagnostics
+    public static long AnchorHits, AnchorMisses, AnchorConflicts, AddressHits, Stores;
+    public static int AnchorCount => _anchors.Count + _staleAnchors.Count;
+
+    // Games that draw each frame into its own part of video memory with a zero drawing offset add the
+    // area's top to the projected words when building primitives (007: 240 for the lower half): a missed
+    // word is looked up again that much higher (rowShift), and the primitive vertex keeps the difference.
+    public static long AnchorShiftHits;
+
+    public static bool TryAnchorWord(uint word, out NativeVertex vertex) => TryAnchorWord(word, 0, out vertex, out _);
+
+    public static bool TryAnchorWord(uint word, int rowShift, out NativeVertex vertex, out int shiftY)
+    {
+        shiftY = 0;
+        if (!AnchorFallback || !Enabled)
+        {
+            vertex = default;
+            return false;
+        }
+
+        if (MissLog)
+        {
+            if (_anchors.ContainsKey(word)) _genCur++;
+            if (_staleAnchors.ContainsKey(word)) _genStale++;
+            if (_olderAnchors.TryGetValue(word, out var o)) { _genOlder++; if (_staleAnchors.TryGetValue(word, out var st)) { if (Same(in o, in st)) _genBothSame++; else _genBothDiff++; } }
+            _genTotal++;
+        }
+        // primitives can be drawn after the flip that moved this frame's anchors to the stale set
+        var found = TryAnchor((short)word, (short)(word >> 16), out vertex);
+        if (!found && !Legacy && rowShift > 0 && (short)(word >> 16) >= rowShift / 2 &&
+            TryAnchor((short)word, (short)(word >> 16) - rowShift, out vertex))
+        {
+            found = true;
+            shiftY = rowShift;
+            AnchorShiftHits++;
+        }
+        if (!found)
+        {
+            if (_conflicts.Contains(word) || _staleConflicts.Contains(word)) AnchorConflicts++;
+            else
+            {
+                AnchorMisses++;
+                if (MissLog && (_olderAnchors.ContainsKey(word) || (rowShift > 0 && _olderAnchors.ContainsKey(word - ((uint)rowShift << 16))))) OlderHits++;
+                if (MissLog && _missLogs < 400 && AnchorMisses % 50 == 0) LogMiss(word);
+            }
+            return false;
+        }
+
+        // the projected point must be where the word puts it (or beyond it, when the GTE saturated it)
+        if (!Legacy && (!Fits(vertex.Screen.X, (short)word) || !Fits(vertex.Screen.Y + shiftY, (short)(word >> 16))))
+        {
+            AnchorConflicts++;
+            shiftY = 0;
+            return false;
+        }
+
+        AnchorHits++;
+        return float.IsFinite(vertex.Camera.Z) && vertex.Camera.Z > 0f;
+    }
+
+    private static bool Fits(float projected, int word) =>
+        MathF.Abs(projected - word) <= 1f || (word <= -1024 && projected <= -1023f) || (word >= 1023 && projected >= 1022f);
+
+    // RECOMPONE_ANCHOR_LOG=1 (diagnostics): for a missed screen word, the nearest projected point
+    private static readonly bool MissLog = Environment.GetEnvironmentVariable("RECOMPONE_ANCHOR_LOG") == "1";
+    private static int _missLogs, _frameLogs;
+
+    private static void LogMiss(uint word)
+    {
+        if (!RecompOne.Runtime.Dispatch.Dispatcher.LastOverlayName.StartsWith("level") ||
+            Environment.TickCount64 - RecompOne.Runtime.Dispatch.Dispatcher.LastOverlayTicks < 15000) return;
+        _missLogs++;
+        int x = (short)word, y = (short)(word >> 16);
+        var best = int.MaxValue;
+        var found = "";
+        foreach (var (set, name) in new[] { (_anchors, "cur"), (_staleAnchors, "stale") })
+        foreach (var key in set.Keys)
+        {
+            int dx = (short)key - x, dy = (short)(key >> 16) - y;
+            var d = Math.Abs(dx) + Math.Abs(dy);
+            if (d >= best) continue;
+            best = d;
+            found = $"{name} d=({dx},{dy})";
+        }
+        var up = TryAnchor(x, y + 240, out _);
+        var down = TryAnchor(x, y - 240, out _);
+        Console.WriteLine($"[anchormiss] ({x},{y}) +240={up} -240={down} n={_anchors.Count}/{_staleAnchors.Count} nearest {found} conflicts={_conflicts.Count}/{_staleConflicts.Count}");
+    }
+
+    // ---- depth near a screen point, from the projected points of the last frames ----
+    // 1/z weighted by inverse distance over the points within EstimateReach pixels (16 px cells)
+    private const int EstimateCell = 16;
+    private const float EstimateReach = 40f;
+    private static readonly Dictionary<int, List<Vector3>> DepthGrid = new();
+    private static bool _gridDirty = true;
+
+    public static bool EstimateDepth(int x, int y, out float z)
+    {
+        z = 0f;
+        if (!Enabled) return false;
+        if (_gridDirty) BuildDepthGrid();
+        int cx = Floor(x), cy = Floor(y);
+        float sum = 0f, weights = 0f;
+        for (var gy = cy - 3; gy <= cy + 3; gy++)
+        for (var gx = cx - 3; gx <= cx + 3; gx++)
+        {
+            if (!DepthGrid.TryGetValue(GridKey(gx, gy), out var list)) continue;
+            foreach (var p in list)
+            {
+                var d = MathF.Sqrt((p.X - x) * (p.X - x) + (p.Y - y) * (p.Y - y));
+                if (d > EstimateReach) continue;
+                var w = 1f / (d + 1f);
+                sum += w * p.Z;
+                weights += w;
+            }
+        }
+        if (weights <= 0f || sum <= 0f) return false;
+        z = weights / sum;
+        return float.IsFinite(z) && z > 0f;
+
+        static int Floor(int v) => (int)MathF.Floor(v / (float)EstimateCell);
+    }
+
+    private static int GridKey(int gx, int gy) => (gx & 0xFFFF) | (gy << 16);
+
+    private static void BuildDepthGrid()
+    {
+        _gridDirty = false;
+        foreach (var list in DepthGrid.Values) list.Clear();
+        foreach (var set in new[] { _anchors, _staleAnchors, _olderAnchors })
+        foreach (var (word, vertex) in set)
+        {
+            if (!(vertex.Camera.Z > 0f) || vertex.IgnoreDepth) continue;
+            int x = (short)word, y = (short)(word >> 16);
+            if (x <= -1024 || x >= 1023 || y <= -1024 || y >= 1023) continue;
+            var key = GridKey((int)MathF.Floor(x / (float)EstimateCell), (int)MathF.Floor(y / (float)EstimateCell));
+            if (!DepthGrid.TryGetValue(key, out var list)) DepthGrid[key] = list = [];
+            list.Add(new Vector3(x, y, 1f / vertex.Camera.Z));
+        }
+    }
+
+    public static void Anchor(uint word, in NativeVertex vertex)
+    {
+        if (!Enabled) return;
+        _gridDirty = true;
+        if (_anchors.TryGetValue(word, out var existing) && !Same(in existing, in vertex)) _conflicts.Add(word);
+        _anchors[word] = vertex;
+    }
+
+    public static bool TryAnchor(int x, int y, out NativeVertex vertex)
+    {
+        var word = (uint)(ushort)x | (uint)(ushort)y << 16;
+        if (_conflicts.Contains(word) || _staleConflicts.Contains(word))
+        {
+            vertex = default;
+            return false;
+        }
+
+        // TND_LEGACY_ANCHORS=1: the original lookup (this frame and the previous one only)
+        var current = _anchors.TryGetValue(word, out vertex);
+        var found = current;
+        if (_staleAnchors.TryGetValue(word, out var stale))
+        {
+            if (!found) vertex = stale;
+            else if (!Same(in vertex, in stale)) return false;
+            found = true;
+        }
+        if (Legacy) return found;
+
+        // a third generation: games that project part of a frame (the ground) before the flip of the
+        // previous frame is reported draw it two flips later
+        if (!OlderAnchors || _olderConflicts.Contains(word) || !_olderAnchors.TryGetValue(word, out var older)) return found;
+        if (!found)
+        {
+            vertex = older;
+            return true;
+        }
+
+        return Same(in vertex, in older);
+    }
+
+    public static readonly bool Legacy = Environment.GetEnvironmentVariable("TND_LEGACY_ANCHORS") == "1";
+    // ---- which frame's scenery is being drawn: votes since the last flip ----
+    private static readonly Dictionary<int, int> SceneryVotes = new();
+    private static int _leader, _leaderVotes;
+
+    private static int SceneryLeader() => _leaderVotes >= 12 ? _leader : 0;
+
+    private static void VoteScenery(int serial)
+    {
+        var votes = SceneryVotes.GetValueOrDefault(serial) + 1;
+        SceneryVotes[serial] = votes;
+        if (votes > _leaderVotes)
+        {
+            _leader = serial;
+            _leaderVotes = votes;
+        }
+    }
+    public static bool OlderAnchors { get; set; }
+
+    private static bool Same(in NativeVertex a, in NativeVertex b)
+    {
+        return Vector3.Distance(a.Camera, b.Camera) <= MathF.Max(a.Camera.Z, b.Camera.Z) * AnchorTolerance;
+    }
+
+    private static long _frameHits, _frameMisses, _frameOlder, _frameShift;
+    private static int _genCur, _genStale, _genOlder, _genTotal, _genBothSame, _genBothDiff;
+
+    public static void EndFrame()
+    {
+        SceneryVotes.Clear();
+        _leader = _leaderVotes = 0;
+        _gridDirty = true;
+        if (MissLog && RecompOne.Runtime.Dispatch.Dispatcher.LastOverlayName.StartsWith("level") && Environment.TickCount64 - RecompOne.Runtime.Dispatch.Dispatcher.LastOverlayTicks > 13000 && _frameLogs++ < 60)
+            Console.WriteLine($"[anchorframe] cur={_anchors.Count} stale={_staleAnchors.Count} hits={AnchorHits - _frameHits} misses={AnchorMisses - _frameMisses} older={OlderHits - _frameOlder} shift={AnchorShiftHits - _frameShift} exact cur/stale/older={_genCur}/{_genStale}/{_genOlder} of {_genTotal} both same/diff={_genBothSame}/{_genBothDiff}");
+        _genBothSame = _genBothDiff = 0;
+        _genCur = _genStale = _genOlder = _genTotal = 0;
+        _frameOlder = OlderHits;
+        _frameShift = AnchorShiftHits;
+        _frameHits = AnchorHits;
+        _frameMisses = AnchorMisses;
+        (_olderAnchors, _staleAnchors, _anchors) = (_staleAnchors, _anchors, _olderAnchors);
+        _anchors.Clear();
+        (_olderConflicts, _staleConflicts, _conflicts) = (_staleConflicts, _conflicts, _olderConflicts);
+        _conflicts.Clear();
+        lock (LightGate)
+        {
+            (_lights, _finishedLights) = (_finishedLights, _lights);
+            _lights.Clear();
+        }
+    }
+    
+    public static void Store(uint address, uint word, in NativeVertex vertex)
+    {
+        if (!Enabled) return;
+        Stores++;
+        Vertices[address & 0x1FFFFFFFu] = new Entry(word, vertex);
+    }
+    
+    public static void Store(uint address, uint word, Vector3 camera, Vector2 screen, int transform)
+    {
+        var vertex = new NativeVertex(camera, screen, transform);
+        Store(address, word, in vertex);
+    }
+    
+    public static bool TryTake(uint address, uint word, out NativeVertex vertex)
+    {
+        vertex = default;
+        var key = address & 0x1FFFFFFFu;
+        if (!Enabled || !Vertices.TryGetValue(key, out var entry) || entry.Word != word)
+            return false;
+        Vertices.Remove(key);
+        AddressHits++;
+        vertex = entry.Vertex;
+        return float.IsFinite(vertex.Camera.X) && float.IsFinite(vertex.Camera.Y) &&
+            float.IsFinite(vertex.Camera.Z) && vertex.Camera.Z > 0f &&
+            float.IsFinite(vertex.Screen.X) && float.IsFinite(vertex.Screen.Y);
+    }
+}

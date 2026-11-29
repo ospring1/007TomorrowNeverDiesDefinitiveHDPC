@@ -1,0 +1,252 @@
+using RecompOne.Runtime.Context;
+using RecompOne.Runtime.Hle;
+using RecompOne.Runtime.Memory;
+
+namespace TomorrowNeverDies;
+
+// Terrain vertex visibility for widescreen.
+//
+// The terrain renderer projects its vertices with one routine per mission (level05: 0x80078D80,
+// args a0 = first vertex record, a1 = count). Records are 0x1C bytes: SXY at +0x10, depth at +0x14 and
+// flags at +0x16, where bit 0 means "off screen": set when x < 0, x >= the screen width (screen struct
+// +0x7C), y outside [ymin, ymax) or depth <= 0. Quads whose corners are all off screen are dropped, which
+// cut the ground into a saw-tooth at the sides of a widescreen view. After the routine, a vertex that
+// failed only because of the 4:3 width is marked visible again when it lies in the widened screen.
+//
+// The screen struct pointer and the y limits live at different addresses in each mission executable;
+// tools/make_widescreen_config.py reads them from the generated code and writes WideTerrain.Levels.g.cs.
+public static class WideTerrain
+{
+    private const uint Stride = 0x1Cu;
+    private const uint XyOffset = 0x10u;
+    private const uint DepthOffset = 0x14u;
+    private const uint FlagsOffset = 0x16u;
+    private const uint ScreenWidthOffset = 0x7Cu;
+
+    private static uint _records;
+    private static int _count;
+    private static readonly uint[] _quad = new uint[4];
+
+    public static long Restored;
+    public static long QuadsRestored;
+
+    // TND_TERRAIN_ALL=1 (diagnostics): draw every culled quad/cell in front of the camera, no width test
+    public static readonly bool DrawAll = Environment.GetEnvironmentVariable("TND_TERRAIN_ALL") == "1";
+
+    // ---- subdivision grid (level05: 0x80080CB8, no args) ----
+    // Near ground quads are subdivided into a grid projected by another routine: records of 0x10 bytes,
+    // SXY at +0x8, depth at +0xC, flags at +0xE (bit 0 = off screen, same 4:3 test), (cols+1) * (rows+1) of
+    // them from the grid base, all read from globals.
+    public static long GridRestored;
+
+    public static void GridAfter(CpuContext c, IMemory m, uint basePtr, uint colsAddr, uint rowsAddr,
+        uint screenPtr, uint yMinAddr, uint yMaxAddr)
+    {
+        var screen = m.ReadU32(screenPtr);
+        if ((screen & 0x1FFFFFFFu) >= 0x00200000u) return;
+        // the game screen is 512 wide (WideSpace may widen the struct only while its own tests run)
+        int width = Math.Min((int)(short)m.ReadU16(screen + ScreenWidthOffset), 512);
+        if (width <= 0) return;
+        int left = CullMargin.Left(width), right = CullMargin.Right(width);
+        if (left <= 0 && right <= 0) return;
+        int yMin = (short)m.ReadU16(yMinAddr), yMax = (short)m.ReadU16(yMaxAddr);
+
+        var grid = m.ReadU32(basePtr);
+        int cols = (int)m.ReadU32(colsAddr) + 1, rows = (int)m.ReadU32(rowsAddr) + 1;
+        if ((grid & 0x1FFFFFFFu) >= 0x00200000u || cols <= 0 || rows <= 0 || cols * rows > 4096) return;
+
+        for (var i = 0u; i < (uint)(cols * rows); i++)
+        {
+            var rec = grid + i * 0x10u;
+            var flags = m.ReadU16(rec + 0xEu);
+            if ((flags & 1) == 0) continue;
+            if ((short)m.ReadU16(rec + 0xCu) <= 0) continue;
+            int x = (short)m.ReadU16(rec + 0x8u), y = (short)m.ReadU16(rec + 0xAu);
+            if (y < yMin || y >= yMax) continue;
+            if (x >= 0 && x < width) continue;
+            if (x < -left || x >= width + right) continue;
+            m.WriteU16(rec + 0xEu, (ushort)(flags & ~1));
+            GridRestored++;
+        }
+    }
+
+    // ---- subdivision grid cells (level05: 0x800813AC, a0 = cols, a1 = rows, a2 = grid base) ----
+    // Each cell's result is written to its first vertex record +0x6: 3 = drop, 0 = draw, 2 = near (a corner
+    // closer than 600). Like the quad culler, a cell with every corner outside even the widened screen is
+    // only tested against the 4:3 edges; it is drawn when its box crosses the widened screen.
+    private static int _gridCols, _gridRows;
+    private static uint _gridBase;
+    public static long CellsRestored;
+
+    public static void CellsBefore(CpuContext c, IMemory m)
+    {
+        _gridCols = (short)c.A0;
+        _gridRows = (short)c.A1;
+        _gridBase = c.A2;
+    }
+
+    public static void CellsAfter(CpuContext c, IMemory m, uint screenPtr, uint yMinAddr, uint yMaxAddr)
+    {
+        if (_gridCols <= 0 || _gridRows <= 0 || _gridCols * _gridRows > 4096) return;
+        var screen = m.ReadU32(screenPtr);
+        if ((screen & 0x1FFFFFFFu) >= 0x00200000u || (_gridBase & 0x1FFFFFFFu) >= 0x00200000u) return;
+        // the game screen is 512 wide (WideSpace may widen the struct only while its own tests run)
+        int width = Math.Min((int)(short)m.ReadU16(screen + ScreenWidthOffset), 512);
+        if (width <= 0) return;
+        int left = CullMargin.Left(width), right = CullMargin.Right(width);
+        if (left <= 0 && right <= 0) return;
+        int yMin = (short)m.ReadU16(yMinAddr), yMax = (short)m.ReadU16(yMaxAddr);
+        var rowStride = (uint)(_gridCols + 1) * 0x10u;
+        Span<uint> corners = stackalloc uint[4];
+
+        for (var r = 0; r < _gridRows; r++)
+        for (var col = 0; col < _gridCols; col++)
+        {
+            var rec = _gridBase + (uint)r * rowStride + (uint)col * 0x10u;
+            if (m.ReadU16(rec + 0x6u) != 3) continue;
+            corners[0] = rec;
+            corners[1] = rec + 0x10u;
+            corners[2] = rec + rowStride;
+            corners[3] = rec + rowStride + 0x10u;
+
+            int minX = int.MaxValue, maxX = int.MinValue, minY = int.MaxValue, maxY = int.MinValue;
+            var near = false;
+            var usable = true;
+            foreach (var v in corners)
+            {
+                var depth = (short)m.ReadU16(v + 0xCu);
+                if (depth <= 0)
+                {
+                    usable = false;
+                    break;
+                }
+
+                near |= depth < 600;
+                int x = (short)m.ReadU16(v + 0x8u), y = (short)m.ReadU16(v + 0xAu);
+                minX = Math.Min(minX, x);
+                maxX = Math.Max(maxX, x);
+                minY = Math.Min(minY, y);
+                maxY = Math.Max(maxY, y);
+            }
+
+            if (!usable || (!DrawAll && (maxX < -left || minX >= width + right || maxY < yMin || minY >= yMax))) continue;
+            if (maxX - minX > 2048 || maxY - minY > 2048) continue;
+            m.WriteU16(rec + 0x6u, (ushort)(near ? 2 : 0));
+            CellsRestored++;
+        }
+    }
+
+    // ---- quad culling (level05: 0x80077750, a0-a3 = the 4 corner records, returns 3 = drop the quad) ----
+    // A quad with every corner outside even the widened screen can still cross it (large ground quads near
+    // the camera); the game only tests its edges against the 4:3 screen. Such a quad is drawn (code 0) when
+    // all corners are in front of the camera and its box crosses the widened screen.
+    public static void QuadBefore(CpuContext c, IMemory m)
+    {
+        _quad[0] = c.A0;
+        _quad[1] = c.A1;
+        _quad[2] = c.A2;
+        _quad[3] = c.A3;
+    }
+
+    public static void QuadAfter(CpuContext c, IMemory m, uint screenPtr, uint yMinAddr, uint yMaxAddr)
+    {
+        if (c.V0 != 3u) return;
+        var screen = m.ReadU32(screenPtr);
+        if ((screen & 0x1FFFFFFFu) >= 0x00200000u) return;
+        // the game screen is 512 wide (WideSpace may widen the struct only while its own tests run)
+        int width = Math.Min((int)(short)m.ReadU16(screen + ScreenWidthOffset), 512);
+        if (width <= 0) return;
+        int left = CullMargin.Left(width), right = CullMargin.Right(width);
+        if (left <= 0 && right <= 0) return;
+        int yMin = (short)m.ReadU16(yMinAddr), yMax = (short)m.ReadU16(yMaxAddr);
+
+        int minX = int.MaxValue, maxX = int.MinValue, minY = int.MaxValue, maxY = int.MinValue;
+        foreach (var rec in _quad)
+        {
+            if ((short)m.ReadU16(rec + DepthOffset) <= 0) return;
+            // a GTE overflow (flag bit 1) saturates the coordinate to +-1024 in the same direction: still usable here
+            int x = (short)m.ReadU16(rec + XyOffset), y = (short)m.ReadU16(rec + XyOffset + 2);
+            minX = Math.Min(minX, x);
+            maxX = Math.Max(maxX, x);
+            minY = Math.Min(minY, y);
+            maxY = Math.Max(maxY, y);
+        }
+
+        if (!DrawAll && (maxX < -left || minX >= width + right || maxY < yMin || minY >= yMax)) return;
+        if (maxX - minX > 2048 || maxY - minY > 2048) return;
+        c.V0 = 0u;
+        QuadsRestored++;
+    }
+
+    public static void Before(CpuContext c, IMemory m)
+    {
+        _records = c.A0;
+        _count = (int)c.A1;
+        // the ground is projected with the camera matrix itself: the interpolation's camera of this frame
+        RecompOne.Runtime.Interp.ScreenView.Capture();
+        if (FindCamera) ProbeCamera(m);
+    }
+
+    // TND_FIND_CAM=1 (diagnostics): look for the matrix the terrain is projected with in main RAM
+    private static readonly bool FindCamera = Environment.GetEnvironmentVariable("TND_FIND_CAM") == "1";
+    private static long _lastProbe;
+
+    private static void ProbeCamera(IMemory m)
+    {
+        var now = Environment.TickCount64;
+        if (now - _lastProbe < 2000) return;
+        _lastProbe = now;
+        Span<uint> rt = stackalloc uint[5];
+        Span<int> tr = stackalloc int[3];
+        for (var i = 0; i < 5; i++) rt[i] = RecompOne.Runtime.Gte.ReadControl(i);
+        for (var i = 0; i < 3; i++) tr[i] = (int)RecompOne.Runtime.Gte.ReadControl(5 + i);
+        var hits = new List<string>();
+        for (var a = 0x80000000u; a < 0x80200000u && hits.Count < 12; a += 4)
+        {
+            if (m.ReadU32(a) != rt[0] || m.ReadU32(a + 4) != rt[1] || m.ReadU32(a + 8) != rt[2] || m.ReadU32(a + 12) != rt[3] ||
+                (m.ReadU32(a + 16) & 0xFFFFu) != (rt[4] & 0xFFFFu)) continue;
+            var trOk = (int)m.ReadU32(a + 0x14) == tr[0] && (int)m.ReadU32(a + 0x18) == tr[1] && (int)m.ReadU32(a + 0x1C) == tr[2];
+            hits.Add($"0x{a:X8}{(trOk ? "+TR" : "")}");
+        }
+        Console.WriteLine($"[cam] rt0=0x{rt[0]:X8} tr=({tr[0]},{tr[1]},{tr[2]}) at: {string.Join(" ", hits)}");
+    }
+
+    // second projector with the same record layout (level05: 0x80075AB4, far scenery), no arguments: the
+    // records and their count are globals
+    public static void AfterGlobals(CpuContext c, IMemory m, uint basePtr, uint countAddr, uint screenPtr,
+        uint yMinAddr, uint yMaxAddr)
+    {
+        _records = m.ReadU32(basePtr);
+        _count = (short)m.ReadU16(countAddr);
+        if ((_records & 0x1FFFFFFFu) >= 0x00200000u) return;
+        After(c, m, screenPtr, yMinAddr, yMaxAddr);
+    }
+
+    public static void After(CpuContext c, IMemory m, uint screenPtr, uint yMinAddr, uint yMaxAddr)
+    {
+        if (_count <= 0 || _count > 4096) return;
+
+        var screen = m.ReadU32(screenPtr);
+        if ((screen & 0x1FFFFFFFu) >= 0x00200000u) return;
+        // the game screen is 512 wide (WideSpace may widen the struct only while its own tests run)
+        int width = Math.Min((int)(short)m.ReadU16(screen + ScreenWidthOffset), 512);
+        if (width <= 0) return;
+        int left = CullMargin.Left(width), right = CullMargin.Right(width);
+        if (left <= 0 && right <= 0) return;
+        int yMin = (short)m.ReadU16(yMinAddr), yMax = (short)m.ReadU16(yMaxAddr);
+
+        for (var i = 0u; i < (uint)_count; i++)
+        {
+            var rec = _records + i * Stride;
+            var flags = m.ReadU16(rec + FlagsOffset);
+            if ((flags & 1) == 0) continue;
+            if ((short)m.ReadU16(rec + DepthOffset) <= 0) continue;
+            int x = (short)m.ReadU16(rec + XyOffset), y = (short)m.ReadU16(rec + XyOffset + 2);
+            if (y < yMin || y >= yMax) continue;
+            if (x >= 0 && x < width) continue; // off screen for another reason
+            if (x < -left || x >= width + right) continue;
+            m.WriteU16(rec + FlagsOffset, (ushort)(flags & ~1));
+            Restored++;
+        }
+    }
+}
