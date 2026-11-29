@@ -656,6 +656,7 @@ public sealed class InterpBackend : IGpuBackend
             var current = _timeline[1];
             var span = current.Time - previous.Time;
             var weight = span > 0.0 ? (float)Math.Clamp((time - previous.Time) / span, 0.0, 1.0) : 1f;
+            if (Reproject && PresentLog && _presentLogs++ < 3000) Console.WriteLine($"[present] t={time:F2} span={span:F1} w={weight:F2} tl={_timeline.Count}");
             
             if (previous != _pairPrevious || current != _pairCurrent) Pair(previous, current);
             
@@ -699,6 +700,8 @@ public sealed class InterpBackend : IGpuBackend
     
     // RECOMPONE_PRESENT_WARP=1: frames between game frames are the newest game frame reprojected (rotation)
     // RECOMPONE_REPROJECT=1: frames between game frames are the newest game frame's geometry reprojected
+    private static readonly bool PresentLog = Environment.GetEnvironmentVariable("RECOMPONE_PRESENT_LOG") == "1";
+    private int _presentLogs;
     private static readonly bool Reproject = Environment.GetEnvironmentVariable("RECOMPONE_REPROJECT") == "1";
 
     private static readonly bool WarpPresent = Environment.GetEnvironmentVariable("RECOMPONE_PRESENT_WARP") == "1";

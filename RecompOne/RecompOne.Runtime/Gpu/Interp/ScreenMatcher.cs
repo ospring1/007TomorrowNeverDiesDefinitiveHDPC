@@ -148,6 +148,7 @@ internal sealed class ScreenMatcher
         MatchPoses(now, before, current, current.Transforms.Count + 1);
         CollectCentres(now, current.Transforms.Count + 1);
         GroupModels(current, current.Transforms.Count + 1);
+        BuildRigid(now, before, current);
         if (WorldLog && _worldReady && Environment.TickCount64 - Dispatch.Dispatcher.LastOverlayTicks > 13000 && _worldChecks++ < 60) CheckWorld(now, before);
         if (TriDump != null && _rot) DumpTris(now, current);
         if (TurnLog && current.HasView && previous.HasView && _turnLogs < 40) LogTurn(now, before, current, previous);
@@ -372,7 +373,7 @@ internal sealed class ScreenMatcher
     {
         moved = tri;
         if (index == 0 && ReprojectLog) LogReproject(previous);
-        if (_cut || previous != _previous || index >= _currentTris || !_worldReady) return false;
+        if (_cut || previous != _previous || index >= _currentTris || !_rigid.Valid) return false;
         // held by the camera (HUD icons, unmoved shapes): as the game drew them
         if (FixedSlot(tri.Transform) || FixedSlot(tri.TransformB) || FixedSlot(tri.TransformC)) return true;
 
@@ -409,18 +410,20 @@ internal sealed class ScreenMatcher
         if (_current == _loggedFrame) return;
         _loggedFrame = _current;
         var reason = _cut ? "cut" : previous != _previous ? "prevmismatch" : !_worldReady ? "noworld" : "ok";
-        Console.WriteLine($"[reproj] {reason} paired={Paired}/{Candidates} camNow={(_current != null ? CameraOf(_current) : -9)} camPrev={(_previous != null ? CameraOf(_previous) : -9)} hasView={_current?.HasView}");
+        Console.WriteLine($"[reproj] {reason} camNow={(_current != null ? CameraOf(_current) : -9)} camPrev={(_previous != null ? CameraOf(_previous) : -9)} motion=({_sceneryMotion.X:F0},{_sceneryMotion.Y:F0},{_sceneryMotion.Z:F0}) camMove={Vector3.Distance(_wPosNow, _wPosPrev):F1} tNow={_wtNow} tPrev={_wtPrev}");
     }
 
     private readonly Dictionary<(int, int), Vector2> _vertexShift = new();
     private FrameGraph? _vertexFrame;
     private float _vertexWeight = float.NaN;
     private const float MaxShift = 3000f;
+    // RECOMPONE_REPROJECT_MODE (diagnostics): 0 full, 1 scenery without the world shift, 2 camera turn only
+    private static readonly int ReprojectMode = int.TryParse(Environment.GetEnvironmentVariable("RECOMPONE_REPROJECT_MODE"), out var rm) ? rm : 0;
 
     private int OwnerOf(in HleVertex v, int slot)
     {
         if (slot <= 0) _slotOfSerial.TryGetValue(v.Transform, out slot);
-        return slot > 0 && !WorldSlot(slot) && !World(in v) ? slot : 0;
+        return slot > 0 ? slot : 0;
     }
 
     private void Move(ref HleVertex v, int slot, int owner, float weight)
@@ -441,28 +444,140 @@ internal sealed class ScreenMatcher
     private Vector2 ShiftOf(HleVertex v, int slot, int owner, float weight)
     {
         float x = v.X, y = v.Y;
-        var rest = 1f - weight;
         if (v.Native)
         {
             if (slot <= 0) _slotOfSerial.TryGetValue(v.Transform, out slot);
             if (FixedSlot(slot)) return Vector2.Zero;
-            if (!WorldSlot(slot) && !World(in v) && ObjectShift(slot, weight, out var piece)) return piece;
-            var probe = v;
-            // (near the camera a corner moves far on screen: that is its real motion, taken as is)
-            if (Reproject(ref probe, weight, MotionOf(slot, in v)))
+            // a piece moving on its own (character, object): along its own pose, as one piece
+            if (IsObject(slot) && ObjectShift(slot, weight, out var piece)) return piece;
+            var c = v.Camera;
+            Vector3 at;
+            if (IsObject(slot)) at = c - _slotDisp[slot] * (1f - weight);
+            else at = _rigid.AtWeight(c, weight);
+            if (at.Z > 16f && c.Z > 1f)
             {
-                var d = new Vector2(probe.X - x, probe.Y - y);
-                if (d.Length() <= MaxShift) return d;
+                var d = new Vector2(_h0 * (at.X / at.Z - c.X / c.Z), _h0 * (at.Y / at.Z - c.Y / c.Z));
+                if (d.Length() <= MaxShift && float.IsFinite(d.X)) return d;
             }
         }
         // a flat corner of an object's triangle: with its object
         if (!v.Native && owner > 0)
         {
             if (FixedSlot(owner)) return Vector2.Zero;
-            if (ObjectShift(owner, weight, out var withObject)) return withObject;
+            if (IsObject(owner) && ObjectShift(owner, weight, out var withObject)) return withObject;
+            if (IsObject(owner) && _slotCentre.Length > owner && _slotCentre[owner].Z > 1f)
+            {
+                var c = _slotCentre[owner];
+                var at = c - _slotDisp[owner] * (1f - weight);
+                if (at.Z > 1f) return new Vector2(_h0 * (at.X / at.Z - c.X / c.Z), _h0 * (at.Y / at.Z - c.Y / c.Z));
+            }
         }
-        Follow(ref v, rest);
-        return new Vector2(v.X - x, v.Y - y);
+        // anything else (flat scenery, a corner at the camera): the camera's turn, as a direction
+        var ray = new Vector3((x - _cx) / _h0, (y - _cy) / _h0, 1f);
+        var turned = _rigid.DirectionAtWeight(ray, weight);
+        if (!(turned.Z > 0.05f)) return Vector2.Zero;
+        return new Vector2(_cx + _h0 * turned.X / turned.Z - x, _cy + _h0 * turned.Y / turned.Z - y);
+    }
+
+    // ---- camera motion measured from the scenery (RigidMotion) and per-piece own motion ----
+    private readonly RigidMotion _rigid = new();
+    private Vector3[] _slotDisp = [];
+    private bool[] _slotObject = [];
+    private float _cx, _cy;
+    private readonly List<float> _dx = [], _dy = [], _dz = [];
+
+    private readonly HashSet<(short, short, short, short, short, short, short, short, short)> _sceneryRotations = [];
+
+    private static (short, short, short, short, short, short, short, short, short) RotationKey(in TransformRecord t) =>
+        (t.R0, t.R1, t.R2, t.R3, t.R4, t.R5, t.R6, t.R7, t.R8);
+
+    private bool IsSceneryRotation(in TransformRecord t) => _sceneryRotations.Contains(RotationKey(t));
+
+    private bool IsObject(int slot) => slot > 0 && slot < _slotObject.Length && _slotObject[slot];
+
+    private void BuildRigid(ReadOnlySpan<TriRecord> now, ReadOnlySpan<TriRecord> before, FrameGraph current)
+    {
+        _rigid.Clear();
+        var slots = current.Transforms.Count + 1;
+        if (_slotDisp.Length < slots)
+        {
+            _slotDisp = new Vector3[slots];
+            _slotObject = new bool[slots];
+        }
+        Array.Clear(_slotDisp, 0, slots);
+        Array.Clear(_slotObject, 0, slots);
+        if (current.Transforms.Count > 0)
+        {
+            var t = current.Transforms[0];
+            _wH = t.H;
+            _cx = t.OFX / 65536f + (current.HasTarget ? current.TargetX : 0);
+            _cy = t.OFY / 65536f % 240f + (current.HasTarget ? current.TargetY : 0);
+        }
+        if (!(_wH > 0f)) return;
+        for (var i = 0; i < now.Length; i++)
+        {
+            var s = _source[i];
+            if (s < 0) continue;
+            AddPair(now[i].A, before[s].A);
+            AddPair(now[i].B, before[s].B);
+            AddPair(now[i].C, before[s].C);
+        }
+        _sceneryRotations.Clear();
+        foreach (var t in current.Transforms)
+            if (ScreenView.IsScenery(t.Serial)) _sceneryRotations.Add(RotationKey(t));
+        _rigid.Solve();
+        if (!_rigid.Valid) return;
+
+        // pieces the camera motion does not explain move on their own (characters, moving objects): their
+        // median camera-space displacement
+        for (var slot = 1; slot < slots && slot < _slotTris.Length; slot++)
+        {
+            if (_slotTris[slot] is not { Count: > 0 } list) continue;
+            _dx.Clear(); _dy.Clear(); _dz.Clear();
+            int fit = 0, all = 0;
+            foreach (var i in list)
+            {
+                var s = _source[i];
+                if (s < 0) continue;
+                Measure(now[i].A, before[s].A);
+                Measure(now[i].B, before[s].B);
+                Measure(now[i].C, before[s].C);
+            }
+            // scenery: drawn with the scenery camera's own rotation (terrain pieces, rocks, static props); a
+            // piece with a rotation of its own is a moving object (characters)
+            if (all < 3 || IsSceneryRotation(current.Transforms[slot - 1])) continue;
+            _dx.Sort(); _dy.Sort(); _dz.Sort();
+            _slotObject[slot] = true;
+            _slotDisp[slot] = new Vector3(_dx[_dx.Count / 2], _dy[_dy.Count / 2], _dz[_dz.Count / 2]);
+
+            void Measure(in HleVertex n, in HleVertex p)
+            {
+                if (!n.Native || !p.Native || !(n.Camera.Z > 1f) || !(p.Camera.Z > 1f)) return;
+                all++;
+                if (_rigid.Explains(p.Camera, n.Camera)) fit++;
+                var d = n.Camera - p.Camera;
+                _dx.Add(d.X); _dy.Add(d.Y); _dz.Add(d.Z);
+            }
+        }
+        // a character is one model: if any of its pieces moves on its own or is held by the camera, all of
+        // them do (a piece moved with the scenery while its neighbours follow the character tore it apart)
+        if (_model.Length >= slots)
+        {
+            var moving = new bool[slots];
+            for (var slot = 1; slot < slots; slot++)
+                if (_slotObject[slot] || FixedSlot(slot)) moving[Root(slot)] = true;
+            for (var slot = 1; slot < slots; slot++)
+            {
+                var r = Root(slot);
+                if (moving[r] && _modelParts[r] >= 2 && !WorldSlot(slot)) _slotObject[slot] = true;
+            }
+        }        if (ReprojectLog)
+            Console.WriteLine($"[rigid] pairs={_rigid.Count} rot={2 * MathF.Acos(Math.Clamp(MathF.Abs(_rigid.Rotation.W), 0f, 1f)) * 2048f / MathF.PI:F1}u t={_rigid.Translation} objects={_slotObject.Take(slots).Count(b => b)}");
+
+        void AddPair(in HleVertex n, in HleVertex p)
+        {
+            if (n.Native && p.Native && n.Camera.Z > 1f && p.Camera.Z > 1f) _rigid.Add(p.Camera, n.Camera);
+        }
     }
     // the screen shift of a (non-scenery) object's centre, reprojected along its own motion, at this weight
     private float[] _objWeight = [];
@@ -878,13 +993,43 @@ internal sealed class ScreenMatcher
     private readonly float[] _rowsNow = new float[9], _rowsPrev = new float[9];
     private float _wH;
 
+    private static (int X, int Y, int Z) _lastCamT;
+    private static bool _hasLastCam;
+    private static readonly Dictionary<FrameGraph, (int Index, int Count, int Serial)> _camCache = new(ReferenceEqualityComparer.Instance);
+
     internal static int CameraOf(FrameGraph graph)
     {
-        // the transform the game's terrain projector used (exact), else the one drawing the most triangles
+        // the transform the game's terrain projector used (exact). The terrain is projected in pieces, each
+        // with its own origin (translation): always the first one projected in the frame, so consecutive frames
+        // compare the same piece (picking the busiest piece alternated between two origins: the camera seemed
+        // to jump thousands of units every frame and the scenery shook)
+        // pieces alternate between frames: the piece whose origin is nearest the one chosen before (a frame
+        // keeps its choice: it is asked for both as the current and as the previous frame)
+        if (_camCache.TryGetValue(graph, out var cached) && cached.Count == graph.Transforms.Count && cached.Count > 0 &&
+            cached.Serial == graph.Transforms[0].Serial) return cached.Index;
         var best = -1;
+        var bestDistance = long.MaxValue;
         for (var i = 0; i < graph.Transforms.Count; i++)
-            if (ScreenView.IsScenery(graph.Transforms[i].Serial) && (best < 0 || graph.Transforms[i].Tris > graph.Transforms[best].Tris)) best = i;
-        if (best >= 0) return best;
+        {
+            var t = graph.Transforms[i];
+            if (!ScreenView.IsScenery(t.Serial) || t.Tris == 0) continue;
+            long dx = t.TX - _lastCamT.X, dy = t.TY - _lastCamT.Y, dz = t.TZ - _lastCamT.Z;
+            var d = _hasLastCam ? dx * dx + dy * dy + dz * dz : -t.Tris;
+            if (best < 0 || d < bestDistance)
+            {
+                best = i;
+                bestDistance = d;
+            }
+        }
+        if (best >= 0)
+        {
+            var chosen = graph.Transforms[best];
+            _lastCamT = (chosen.TX, chosen.TY, chosen.TZ);
+            _hasLastCam = true;
+            if (_camCache.Count > 8) _camCache.Clear();
+            _camCache[graph] = (best, graph.Transforms.Count, graph.Transforms[0].Serial);
+            return best;
+        }
         for (var i = 0; i < graph.Transforms.Count; i++)
             if (best < 0 || graph.Transforms[i].Tris > graph.Transforms[best].Tris) best = i;
         return best >= 0 && graph.Transforms[best].Tris >= 50 ? best : -1;
@@ -1119,7 +1264,7 @@ internal sealed class ScreenMatcher
         Array.Clear(_modelMotion, 0, slots);
         Array.Clear(_modelCount, 0, slots);
         Array.Fill(_modelWeight, float.NaN, 0, slots);
-        if (!RigidModels || !_worldReady) return;
+        if (!RigidModels) return;
         bool Part(int s) => !WorldSlot(s) && _slotCorners.Length > s && _slotCorners[s] is { Count: > 0 };
         for (var a = 1; a < slots; a++)
         {
