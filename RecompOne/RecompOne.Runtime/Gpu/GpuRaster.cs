@@ -375,8 +375,9 @@ public sealed partial class Gpu
             for (var i = 0; i < n; i++)
             {
                 if (!shifted[i]) continue;
-                v[i].Native = v[i].Precise = v[i].PreciseW = false;
-                v[i].Transform = 0;
+                // drawn at the console's whole-pixel corner and without perspective, as before; the 3D point
+                // stays known (Native, Camera) for the interpolation's reprojection
+                v[i].Precise = v[i].PreciseW = false;
             }
         if (OnlyFan && _regionArmed && !fan) return;
         if (OnlyFan && fan)

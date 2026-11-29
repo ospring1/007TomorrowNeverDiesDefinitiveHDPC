@@ -361,6 +361,124 @@ internal sealed class ScreenMatcher
         return Vector2.Lerp(top, bottom, ty);
     }
 
+    // ---- single-frame reprojection (RECOMPONE_REPROJECT=1) ----
+    // Only the newest game frame is drawn; its triangles are moved to the camera of this moment. 3D corners
+    // are taken to the world and projected again through the in-between camera (turn and position, with
+    // depth), as fixed in the world: textures and poses are exactly the game's, nothing from the previous
+    // frame is mixed in (the previous frame only gives the camera to start from and the world's shift).
+    // Flat corners of 3D triangles move like the triangle's 3D corners; flat triangles are the interface
+    // (kept) or distant scenery (turned with the camera).
+    public bool TryReproject(int index, in TriRecord tri, FrameGraph previous, float weight, out TriRecord moved)
+    {
+        moved = tri;
+        if (_cut || previous != _previous || index >= _currentTris || !_worldReady) return false;
+        // held by the camera (HUD icons, unmoved shapes): as the game drew them
+        if (FixedSlot(tri.Transform) || FixedSlot(tri.TransformB) || FixedSlot(tri.TransformC)) return true;
+
+        if (!tri.A.Native && !tri.B.Native && !tri.C.Native)
+        {
+            if (_fixedTri[index] || Sprite(in tri)) return true;
+            if (_rot)
+            {
+                TurnOnly(ref moved.A, weight);
+                TurnOnly(ref moved.B, weight);
+                TurnOnly(ref moved.C, weight);
+            }
+            return true;
+        }
+
+        var sum = Vector2.Zero;
+        var count = 0;
+        var ok = Corner3D(ref moved.A, tri.Transform, weight, ref sum, ref count) &
+                 Corner3D(ref moved.B, tri.TransformB, weight, ref sum, ref count) &
+                 Corner3D(ref moved.C, tri.TransformC, weight, ref sum, ref count);
+        // a corner that cannot be moved (at or behind the camera), or a triangle blown up by the move:
+        // the triangle as the game drew it (never stretched across the screen)
+        if (!ok || count == 0 || Size(in moved) > MathF.Max(Size(in tri) * 3f, Size(in tri) + 64f))
+        {
+            // the camera turn alone (no depth needed): close to its neighbours, no gap
+            moved = tri;
+            TurnOnly(ref moved.A, weight);
+            TurnOnly(ref moved.B, weight);
+            TurnOnly(ref moved.C, weight);
+            return true;
+        }
+        var mean = sum / count;
+        if (!tri.A.Native) { moved.A.X += mean.X; moved.A.Y += mean.Y; }
+        if (!tri.B.Native) { moved.B.X += mean.X; moved.B.Y += mean.Y; }
+        if (!tri.C.Native) { moved.C.X += mean.X; moved.C.Y += mean.Y; }
+        InterpDiag.WorldTris++;
+        return true;
+    }
+
+    // a 3D corner: scenery fixed in the world, a character as one piece, other objects along their own motion
+    private bool Corner3D(ref HleVertex v, int slot, float weight, ref Vector2 sum, ref int count)
+    {
+        if (!v.Native) return true;
+        if (slot <= 0) _slotOfSerial.TryGetValue(v.Transform, out slot);
+        float x = v.X, y = v.Y;
+        // any object (character, crate, tree): moved as one piece by its centre, so it never tears
+        if (!WorldSlot(slot) && !World(in v) && ObjectShift(slot, weight, out var shift))
+        {
+            v.X += shift.X;
+            v.Y += shift.Y;
+        }
+        else if (FarOff(in v.Camera))
+        {
+            TurnOnly(ref v, weight);
+        }
+        else if (!Reproject(ref v, weight, MotionOf(slot, in v)))
+        {
+            return false;
+        }
+        sum += new Vector2(v.X - x, v.Y - y);
+        count++;
+        return true;
+    }
+    // the screen shift of a (non-scenery) object's centre, reprojected along its own motion, at this weight
+    private float[] _objWeight = [];
+    private Vector2[] _objShift = [];
+
+    private bool ObjectShift(int slot, float weight, out Vector2 shift)
+    {
+        shift = default;
+        if (slot <= 0 || slot >= _slotCentre.Length || WorldSlot(slot) || !(_slotCentre[slot].Z > 1f)) return false;
+        if (_objWeight.Length < _slotCentre.Length)
+        {
+            _objWeight = new float[_slotCentre.Length];
+            _objShift = new Vector2[_slotCentre.Length];
+            Array.Fill(_objWeight, float.NaN);
+        }
+        if (_objWeight[slot] != weight || _objFrame != _current)
+        {
+            if (_objFrame != _current)
+            {
+                Array.Fill(_objWeight, float.NaN);
+                _objFrame = _current;
+            }
+            _objWeight[slot] = weight;
+            // the piece's centre in camera space, between its place last frame (same model point through its
+            // previous pose) and now: a piece held by the camera does not move, others follow their own path
+            var c = _slotCentre[slot];
+            _objShift[slot] = PreviousCamera(slot, c, out var was) && was.Z > 1f
+                ? ScreenOf(Vector3.Lerp(was, c, weight)) - ScreenOf(c)
+                : Vector2.Zero;
+        }
+        shift = _objShift[slot];
+        return float.IsFinite(shift.X);
+    }
+
+    private FrameGraph? _objFrame;
+
+    private Vector2 ScreenOf(Vector3 c) => new(_wH * c.X / c.Z, _wH * c.Y / c.Z);
+    private void TurnOnly(ref HleVertex v, float weight)
+    {
+        if (!_rot) return;
+        var p = Turn(new Vector2(v.X, v.Y), weight);
+        v.X = p.X;
+        v.Y = p.Y;
+    }
+
     // interpolated screen position of a triangle with no usable 3D pose
     public bool TryScreen(int index, in TriRecord tri, FrameGraph previous, float weight, out TriRecord moved)
     {

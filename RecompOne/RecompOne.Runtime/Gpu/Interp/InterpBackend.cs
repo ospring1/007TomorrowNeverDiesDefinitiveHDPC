@@ -697,6 +697,9 @@ public sealed class InterpBackend : IGpuBackend
     }
     
     // RECOMPONE_PRESENT_WARP=1: frames between game frames are the newest game frame reprojected (rotation)
+    // RECOMPONE_REPROJECT=1: frames between game frames are the newest game frame's geometry reprojected
+    private static readonly bool Reproject = Environment.GetEnvironmentVariable("RECOMPONE_REPROJECT") == "1";
+
     private static readonly bool WarpPresent = Environment.GetEnvironmentVariable("RECOMPONE_PRESENT_WARP") == "1";
     private readonly float[] _warpRowsA = new float[9], _warpRowsB = new float[9];
 
@@ -1081,6 +1084,18 @@ public sealed class InterpBackend : IGpuBackend
             return;
         }
         
+        if (Reproject)
+        {
+            // only the newest game frame, moved to the camera of this moment (no blending with older frames)
+            if (_screen.TryReproject(index, in source, previous, weight, out var reprojected))
+            {
+                InterpDiag.ScreenBlended++;
+                Emit(in reprojected, in reprojected.A, in reprojected.B, in reprojected.C);
+            }
+            else Emit(in source, in source.A, in source.B, in source.C);
+            return;
+        }
+
         var mode = _prims.TryBlend(index, in source, previous, weight, out var blended);
         if (mode == PrimTracker.Mode.Screen)
         {
