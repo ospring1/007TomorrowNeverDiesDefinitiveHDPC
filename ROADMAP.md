@@ -1,6 +1,6 @@
 # 007 Tomorrow Never Dies PC — estado e próximos passos
 
-Atualizado em 28/11/2026.
+Atualizado em 29/11/2026. Lista de bugs corrigidos, abertos e melhorias feitas: `BUGS_E_MELHORIAS.md`.
 
 ## Feito e confirmado
 - Jogo roda (USA). Velocidade correta: lógica das missões a 20 fps (3 vblanks; F7 alterna 2/3/4/5).
@@ -27,10 +27,7 @@ Atualizado em 28/11/2026.
 - [ ] **Weapon tab:** confirmar se a aba de armas piscando com a macro Q/E é comportamento normal do jogo; comparar com o emulador.
 
 ## Próximos objetivos
-1. **240 Hz de verdade.**
-   - Hoje o contador mostra 240, mas visualmente parece 60 fps ou menos.
-   - Só parte dos triângulos interpola (gargalo: `badPose`, a identidade do transform entre quadros).
-   - Precisa de um patch de identidade estável por objeto, como o InterpGroupPatch do MediEvil. Diagnóstico: `jogar_debug.bat` / `TND_CLOCK_PROBE=1`.
+1. **240 Hz estável em 1920x1080.** A interpolação já está funcionando. Falta a tremida do cenário, que vem da precisão inteira da câmera do jogo: mod nativo da câmera em ponto flutuante. Estado, bugs e tentativas estão em `BUGS_E_MELHORIAS.md`.
 2. **Mirar com o mouse.**
    - Com o botão direito pressionado (modo mira), o movimento do mouse deve mover a mira.
    - Hoje é preciso usar WASD, porque no jogo a mira usa o mesmo direcional do movimento.

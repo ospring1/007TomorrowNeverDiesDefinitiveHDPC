@@ -1,0 +1,120 @@
+# 007 Tomorrow Never Dies PC — bugs, melhorias e como foram feitas
+
+Atualizado em 29/11/2026. Os próximos objetivos estão em `ROADMAP.md`. Cada passo que funciona vira um commit no git (`git log` mostra o histórico).
+
+## Como abrir cada versão
+
+| Onde | O que é |
+|---|---|
+| `007TomorrowNeverDies(launcher)\tomorrowneverdies.exe` | Versão estável: 20 fps nativo, sem as mudanças experimentais de 240 Hz. As chaves ficam no `launch.cfg` ao lado do exe. |
+| `bin\Release\net10.0\tomorrowneverdies.exe` | Versão de desenvolvimento, com o 240 Hz em andamento. |
+| `bin\Release\net10.0\BACKUP_estavel_20fps.bat` | Mesmo modo da pasta launcher, a partir do build de desenvolvimento. |
+| `bin\Release\net10.0\BACKUP_240hz_inicio.bat` | 240 Hz só com a interpolação pela tela do começo (tinha a distorção ao girar a câmera). |
+| `bin\Release\net10.0\TESTE_*.bat` | Testes de isolamento: sem subpixel, sem perspectiva, e os dois juntos. |
+
+O `launch.cfg` aceita linhas `CHAVE=VALOR`, lidas antes de o jogo iniciar. As chaves da tabela "Chaves de ambiente" no fim deste arquivo podem ir nele.
+
+## Bugs corrigidos
+
+### Widescreen 16:9 (fase 05 confirmada)
+
+| Bug | Causa | Solução |
+|---|---|---|
+| Laterais vazias ou cortadas em 16:9 | O jogo descarta tudo fora da largura 4:3 | Espaço largo (`WideSpace`): o centro de projeção é deslocado e a largura da tela é ampliada só durante as rotinas que testam visibilidade |
+| Chão em dente de serra nas laterais | O projetor de terreno marca como "fora da tela" os vértices além do 4:3 | Pós-gancho no projetor de terreno, na grade de subdivisão e no descarte de quads (`WideTerrain`) |
+| Árvores laterais sumindo | O culling usa o centro do objeto contra a tela 4:3 | `WideCull.RestoreByCenter` |
+| Objetos próximos cortados na borda do antigo 4:3 | Rotinas da libgs que dividem polígonos próximos recortam contra a largura 4:3 | Gancho `ClipEnter`/`ClipExit` alarga o retângulo de recorte |
+| Quadrado preto à direita na apresentação | Um vértice do domo do céu saturado (>1023) era marcado como erro | `Gte.SatX` não marca a flag quando há deslocamento de widescreen |
+| Piscada colorida no fim do loading | Alvo de renderização criado no espaço 4:3 do menu | Recriado ao trocar de espaço; tela preta até o 3D começar |
+| Caixa do objetivo estreita | Largura fixa em 4:3 | Pré-gancho na função que abre a caixa |
+| Faixas de cinema não esticavam | Retângulos de largura 320/512 | Tratados como 2D e esticados até as margens |
+
+### Abertura em círculo (íris)
+
+| Bug | Causa | Solução |
+|---|---|---|
+| "V" e frestas na máscara preta | A máscara é um leque de triângulos, e em resolução alta frestas menores que 1 pixel aparecem | Triângulos grandes de mesma profundidade são desenhados como 2D (`IsFlatScreenFan`) |
+| "V" voltando quando um canto não achava profundidade | A regra exigia os 3 cantos com 3D | Basta um canto com 3D |
+| Dois vãos minúsculos à esquerda (também a 20 fps) | Junções em T entre triângulos da máscara | Cantos fora da tela empurrados 3 px para fora; os demais, ¾ px. A borda do círculo não muda |
+
+### 240 Hz (interpolação)
+
+| Bug | Causa | Solução |
+|---|---|---|
+| Parecia 60 fps mesmo a 240 | Quase nenhum triângulo interpolava | Pareamento de triângulos pela aparência (`ScreenMatcher`) |
+| Buracos no cenário ao girar | Triângulos sem par ficavam parados | Campo de movimento por região e, depois, reprojeção 3D |
+| Barras de cinema e casa do fundo piscando | O jogo desenha em duas metades da VRAM | Compensação da metade da VRAM |
+| Distorção ao girar a câmera | A rotação da câmera não era compensada; depois, duas câmeras diferentes na mesma imagem | Rotação da câmera tirada dos registros do quadro (`UseWorldCamera`) |
+| Bond despedaçado e com pernas trocadas | Interpolação 3D antiga e pares com sósias | Pose por membro e, para personagens, movimento como peça única: a pose fica nos 20 fps do jogo e a posição a 240 Hz, como em frame generation |
+| Medkit do HUD achatado ao girar | O HUD era tratado como cenário | O que não se moveu em relação à câmera fica exatamente como o jogo desenhou |
+| Frestas no chão e no céu | Vértice compartilhado recebia movimentos diferentes | O movimento de cada vértice depende só dele mesmo |
+| Neve virando riscos | Flocos esticados | Partículas minúsculas se movem como uma peça |
+| Bordas do chão aparecendo no giro | O jogo descarta o que estava fora da tela no quadro lógico anterior | Margem extra de desenho dobrada (`CullMargin.OverscanDivisor` 3) |
+| Metade dos triângulos sem profundidade 3D | No quadro da metade de baixo da VRAM o jogo soma 240 ao Y; o terreno é projetado antes do flip | Busca com o deslocamento de 240 e uma terceira geração de projeções |
+| Céu "fervendo" e quadriculado | Dithering do PS1 ampliado 5x | `display.dithering` = false no settings |
+| Folhagem e montanha cintilando de longe | Sem mipmap | Média dos texels cobertos pelo pixel, no shader (`texelArea`) |
+
+## Melhorias feitas e como foram feitas
+
+- **Controles estilo FPS de PC** (`patches/core/DefaultControls.cs`):
+  - WASD anda e o mouse gira;
+  - botão direito mira (R1) e botão esquerdo atira;
+  - Q/E trocam item;
+  - scroll e 1/2 trocam de arma;
+  - F1 abre o menu.
+- **Widescreen 16:9** (`patches/widescreen/*`): ganchos gerados por `tools/make_widescreen_config.py` para as 10 fases. Só a fase 05 foi verificada.
+- **Interpolação a 240 Hz** (`RecompOne.Runtime/Gpu/Interp/ScreenMatcher.cs`, `FlatRefine.cs`):
+  - cenário reprojetado em 3D com a câmera interpolada;
+  - personagens como peça única;
+  - HUD fixo.
+- **Filtro de textura nítido** (`display.texture_filter` = 3): o texel fica nítido e só a borda entre texels é suavizada. Fica bonito, segundo o usuário.
+- **Estimativa de profundidade** (`GpuRaster.FillMissingW`): polígonos com algum canto 3D ficam sempre com perspectiva.
+- **Infraestrutura:**
+  - repositório git;
+  - `launch.cfg`;
+  - `RECOMPONE_FPS`;
+  - pasta launcher estável;
+  - métricas automáticas no scratchpad (`seams.py` para frestas, `flicker2.py`/`jitter.py` para tremida, `motion.py` para suavidade do giro).
+
+## Bugs e problemas ainda abertos
+
+1. **Tremida do cenário com a câmera lenta a 240 Hz**, em montanha, chão, céu e árvores.
+   - Diagnóstico do usuário: é uma característica do jogo, que também aparece no emulador. A câmera e o mundo do PS1 são inteiros, e os saltos de arredondamento a cada quadro lógico, que a 20 fps passam despercebidos, ficam evidentes a 240 Hz.
+   - Caminho: mod nativo da câmera.
+     - A câmera do level05 fica em `0x800EB3EC`, gravada por `800A90B0` a partir de `8003CE60` e da view em `0x80115C4C`.
+     - Recalcular a câmera com precisão em ponto flutuante, sem mudar a lógica do jogo.
+2. **Objetos piscando ao virar a câmera**, na versão de desenvolvimento.
+3. **Close do Bond na abertura:** uma peça do rosto ou do cabelo sai do lugar em alguns quadros a 240 Hz.
+4. **Cunha escura no canto inferior esquerdo**, rara: chão colado na câmera.
+5. **Faixa do céu sem nuvens animadas à direita** em alguns ângulos. Aceito por enquanto.
+6. **Rotação da câmera para a interpolação só existe nas fases com projetor de terreno** (01, 05, 10 e 12).
+
+## Tentativas que não funcionaram (não repetir)
+
+- Votar a "série do cenário" por quadro na busca de vértices 3D: fez tudo tremer.
+- Estimar a profundidade de polígonos sem nenhum canto 3D pelos vizinhos: a parede de floresta passou a tremer.
+- Escolher a câmera como "o transform com mais triângulos": em closes, o personagem ganha do chão.
+- "Engordar" a máscara da íris movendo todos os cantos 1 pixel inteiro: os cantos do círculo invadiam o buraco.
+- Texturas sem perspectiva (modo afim): ficam como "asterisco".
+
+## Chaves de ambiente (ou `launch.cfg`)
+
+| Chave | Efeito |
+|---|---|
+| `RECOMPONE_FPS=n` | Sobrepõe o `display.fps` (0 = nativo) |
+| `TND_LEGACY_ANCHORS=1` | Busca de vértices 3D original |
+| `TND_OLD_FAN=1` | Regra antiga da íris (3 cantos 3D) |
+| `TND_NO_DEPTH_ESTIMATE=1` | Sem estimativa de profundidade |
+| `RECOMPONE_NO_FLAT_REFINE=1` | Sem reconstrução de vértices de subdivisão |
+| `RECOMPONE_SCREEN_NO_WORLD=1` | Sem reprojeção 3D do cenário |
+| `RECOMPONE_PART_INTERP=1` | Personagens interpolados por membro, em vez de peça única |
+| `TND_INT_SCREEN=1` | Vértices na posição inteira do PS1 |
+| `TND_NO_PERSP=1` | Texturas sem perspectiva |
+| `TND_CLOCK_PROBE=1` | Contadores no log |
+| `TND_WATCH_ADDR=hex` | Mostra quem escreve num endereço da RAM |
+| `TND_VIEW_DUMP=1` | Mostra a câmera no log |
+| `TND_LOG_REGION=x0,y0,x1,y1` | Polígonos numa região |
+| `TND_ONLY_FAN=1` | Desenha só a máscara da íris |
+| `RECOMPONE_TRI_DUMP=pasta` | Despeja os triângulos durante o giro |
+| `RECOMPONE_WORLD_LOG=1` | Erro de reprojeção no log |
+| `RECOMPONE_PACE_LOG=1` | Ritmo dos quadros no log |
