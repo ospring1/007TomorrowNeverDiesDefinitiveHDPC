@@ -143,6 +143,7 @@ public sealed partial class Gpu
         var n = quad ? 4 : 3;
 
         Span<Vert> v = stackalloc Vert[4];
+        Span<bool> shifted = stackalloc bool[4];
         Span<uint> words = stackalloc uint[4];
         var idx = 1;
         var clut = 0;
@@ -174,6 +175,7 @@ public sealed partial class Gpu
             v[i].Prim = 0;
             
             var shiftY = 0;
+            shifted[i] = false;
             if ((_fifoBase != 0u && Hle.NativeGeometry.TryTake(_fifoBase + (uint)slot * 4u, vw, out var native)) ||
                 Hle.NativeGeometry.TryAnchorWord(vw, AnchorRowShift, out native, out shiftY))
             {
@@ -184,6 +186,7 @@ public sealed partial class Gpu
                 v[i].Transform = native.Transform;
                 v[i].Native = v[i].Precise = v[i].PreciseW = true;
                 v[i].IgnoreDepth = native.IgnoreDepth;
+                shifted[i] = shiftY != 0;
             }
 
             if (tex)
@@ -365,6 +368,16 @@ public sealed partial class Gpu
         }
 
         var fan = n == 3 && tex && IsFlatScreenFan(v);
+        // stable mode (TND_LEGACY_ANCHORS): points found in the lower half of video memory only tell the iris
+        // mask apart; everything else keeps the console's whole-pixel corners there, as before (sub-pixel corners
+        // on those frames made the whole scenery tremble)
+        if (!fan && Hle.NativeGeometry.Legacy)
+            for (var i = 0; i < n; i++)
+            {
+                if (!shifted[i]) continue;
+                v[i].Native = v[i].Precise = v[i].PreciseW = false;
+                v[i].Transform = 0;
+            }
         if (OnlyFan && _regionArmed && !fan) return;
         if (OnlyFan && fan)
         {

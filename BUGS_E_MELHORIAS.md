@@ -35,7 +35,7 @@ O `launch.cfg` aceita linhas `CHAVE=VALOR`, lidas antes de o jogo iniciar. As ch
 |---|---|---|
 | "V" e frestas na máscara preta | A máscara é um leque de triângulos, e em resolução alta frestas menores que 1 pixel aparecem | Triângulos grandes de mesma profundidade são desenhados como 2D (`IsFlatScreenFan`) |
 | "V" voltando quando um canto não achava profundidade | A regra exigia os 3 cantos com 3D | Basta um canto com 3D |
-| Dois vãos minúsculos à esquerda (também a 20 fps, só visíveis em 1080p, por 2 quadros) | Junções em T entre triângulos da máscara; os pedaços menores que 120 px perto da borda não eram reconhecidos; no modo estável a profundidade não era achada nos quadros da metade de baixo da VRAM | Cantos fora da tela empurrados 3 px para fora, os demais ¾ px; pedaços menores reconhecidos quando têm um canto fora da tela e dois cantos 3D na mesma profundidade; o modo antigo (`TND_LEGACY_ANCHORS`) passou a buscar nas duas metades. Verificado capturando a 1920x1080 |
+| Dois vãos minúsculos à esquerda (também a 20 fps, só visíveis em 1080p, por 2 quadros) | Junções em T entre triângulos da máscara; os pedaços menores que 120 px perto da borda não eram reconhecidos; no modo estável a profundidade não era achada nos quadros da metade de baixo da VRAM | Cantos fora da tela empurrados 3 px para fora, os demais ¾ px; pedaços menores reconhecidos quando têm um canto fora da tela e dois cantos 3D na mesma profundidade; no modo antigo (`TND_LEGACY_ANCHORS`) a busca na metade de baixo da VRAM serve só para reconhecer a máscara; os outros vértices dessa metade ficam na posição inteira (dar subpixel a eles faz o cenário inteiro tremer). Verificado capturando a 1920x1080 |
 
 ### 240 Hz (interpolação)
 
@@ -90,6 +90,8 @@ O `launch.cfg` aceita linhas `CHAVE=VALOR`, lidas antes de o jogo iniciar. As ch
 6. **Rotação da câmera para a interpolação só existe nas fases com projetor de terreno** (01, 05, 10 e 12).
 
 ## Tentativas que não funcionaram (não repetir)
+
+- Dar posição de subpixel aos vértices dos quadros da metade de baixo da VRAM no modo estável: o cenário inteiro treme (confirmado pelo usuário). É a pista principal da tremida do 240 Hz.
 
 - Verificar frestas em captura de janela 1280x720: a redução da imagem esconde frestas que aparecem em 1080p. Capturar sempre na resolução cheia (scratchpad urst.py com BURST_BIG=1).
 
