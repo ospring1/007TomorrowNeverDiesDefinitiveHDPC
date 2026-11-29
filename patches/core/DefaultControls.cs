@@ -84,8 +84,12 @@ public static class DefaultControls
         });
     }
 
-    // Triangle + Left/Right only toggles between the weapon list and the item list; items are cycled with
-    // Triangle + Up/Down once the item list is shown, so the macro opens it and steps once
+    // Triangle opens the weapon list; once it is open, Triangle + Left switches to the item list (the left tab)
+    // and Triangle + Up/Down steps through it. A direction sent before the list is open is lost, so the macro
+    // holds Triangle alone first (as holding Tab does), then switches to the items and steps once.
+    // TND_ITEM_OPEN_MS tunes the wait for the list to open.
+    private static readonly int ItemListOpenMs = (int)EnvFloat("TND_ITEM_OPEN_MS", 250f);
+
     private static void AddItemCycle(string trigger, ushort direction, string unless = "")
     {
         InputMacros.List.Add(new InputMacro
@@ -94,12 +98,11 @@ public static class DefaultControls
             Unless = unless,
             Steps =
             [
-                // Triangle and Left together: the item list (the left tab; weapons are the right one) opens
-                // without the weapon list showing first
-                ((ushort)(Controller.Triangle | Controller.Left), 120),
-                (Controller.Triangle, 110),
-                ((ushort)(Controller.Triangle | direction), 120),
-                (Controller.Triangle, 110)
+                (Controller.Triangle, ItemListOpenMs),                      // open the list
+                ((ushort)(Controller.Triangle | Controller.Left), 150),     // switch to the item tab
+                (Controller.Triangle, 150),
+                ((ushort)(Controller.Triangle | direction), 150),           // step one item
+                (Controller.Triangle, 150)
             ]
         });
     }
