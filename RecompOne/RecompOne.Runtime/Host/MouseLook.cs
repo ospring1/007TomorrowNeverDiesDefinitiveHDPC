@@ -56,6 +56,9 @@ public sealed class MouseLook
     // the pad button that means "aiming" for Digital (the sight moves on both axes while it is held)
     public ushort AimButton { get; set; } = Hardware.Controller.R1;
 
+    // with "original controls" on, L2/R2 from the keyboard become Left/Right while the hold binding is down
+    public bool OriginalAimStrafeTurns { get; set; }
+
     // keyboard buttons ignored while the hold binding is down (e.g. WASD must not move the sight)
     public ushort AimBlockedButtons { get; set; }
 

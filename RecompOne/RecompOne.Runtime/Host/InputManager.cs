@@ -413,6 +413,13 @@ public static unsafe class InputManager
         // while the aim key is held only the mouse (and the left stick) move the sight: these keyboard
         // buttons are let go (macros and conditional bindings, applied next, still work)
         if (MouseLook.Settings.AimBlockedButtons != 0 && MouseLookHeld()) input.State |= MouseLook.Settings.AimBlockedButtons;
+        // original controls: while aiming the strafe keys move the sight sideways like the turn keys
+        // (the game itself would lean with L2/R2)
+        if (MouseLook.Settings.OriginalAimStrafeTurns && MouseLook.OriginalControls.Value && AimKeyDown(kb))
+        {
+            if ((input.State & Controller.L2) == 0) input.State = (ushort)((input.State | Controller.L2) & ~Controller.Left);
+            if ((input.State & Controller.R2) == 0) input.State = (ushort)((input.State | Controller.R2) & ~Controller.Right);
+        }
         var macroBits = PollMacros(kb);
         // a running macro owns the d-pad: a held walk key (W/S) would hide its direction taps from the game
         if (_macroActive != null) input.State |= (ushort)(Controller.Up | Controller.Down | Controller.Left | Controller.Right);
@@ -549,6 +556,15 @@ public static unsafe class InputManager
 
     private static readonly (byte, byte, byte, byte)? StickTest = Environment.GetEnvironmentVariable("RECOMPONE_STICK_TEST") is { Length: > 0 } t && t.Split(',') is { Length: 4 } p
         ? (byte.Parse(p[0]), byte.Parse(p[1]), byte.Parse(p[2]), byte.Parse(p[3])) : null;
+
+    // the aim binding is down, whether mouse look is active or not
+    private static bool AimKeyDown(IKeyboard kb)
+    {
+        foreach (var raw in MouseLook.Settings.Hold.Split('|'))
+            if (raw.Trim() is { Length: > 0 } name && IsBindingPressed(kb, name))
+                return true;
+        return false;
+    }
 
     private static bool MouseLookHeld()
     {

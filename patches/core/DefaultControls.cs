@@ -63,6 +63,8 @@ public static class DefaultControls
             // turning otherwise)
             Digital = Environment.GetEnvironmentVariable("TND_MOUSE_ANALOG") != "1",
             AimButton = Controller.R1,
+            // original controls: A/D move the sight sideways while aiming (like the arrow keys)
+            OriginalAimStrafeTurns = true,
             // while aiming WASD / arrows / strafe do not move or lean the sight (Q/E still lean)
             AimBlockedButtons = (ushort)(Controller.Up | Controller.Down | Controller.Left | Controller.Right | Controller.L2 | Controller.R2)
         };
