@@ -3,6 +3,22 @@ using RecompOne.Runtime.Updates;
 using Recompiled;
 using RecompOne.Runtime.Dispatch;
 
+// launch.cfg next to the executable: KEY=VALUE switches applied before anything reads them (a build
+// can ship with its own defaults, e.g. the stable launcher). Values already set by the caller win.
+{
+    var cfg = Path.Combine(AppContext.BaseDirectory, "launch.cfg");
+    if (File.Exists(cfg))
+        foreach (var raw in File.ReadAllLines(cfg))
+        {
+            var line = raw.Trim();
+            if (line.Length == 0 || line.StartsWith('#')) continue;
+            var eq = line.IndexOf('=');
+            if (eq <= 0) continue;
+            var key = line[..eq].Trim();
+            if (Environment.GetEnvironmentVariable(key) == null) Environment.SetEnvironmentVariable(key, line[(eq + 1)..].Trim());
+        }
+}
+
 // before anything touches the settings, so the game's defaults are the ones written on first boot
 TomorrowNeverDies.DefaultControls.Register();
 TomorrowNeverDies.GameTiming.Register();
