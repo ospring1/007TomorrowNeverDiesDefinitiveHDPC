@@ -36,4 +36,15 @@ public sealed class MouseLook
 
     // hide and lock the cursor while active so motion is never stopped by the screen edge
     public bool CaptureCursor { get; set; } = true;
+
+    // games that read only the digital pad: mouse motion and both controller sticks become d-pad presses,
+    // held for a share of the game's frames proportional to the speed (turning, and the sight while the
+    // aim button is down). Sensitivity: frames of press per pixel/ms of mouse motion.
+    public bool Digital { get; set; }
+
+    // the pad button that means "aiming" for Digital (the sight moves on both axes while it is held)
+    public ushort AimButton { get; set; } = Hardware.Controller.R1;
+
+    // stick dead zone for the controller sticks in Digital mode (0-1)
+    public float PadDeadzone { get; set; } = 0.25f;
 }

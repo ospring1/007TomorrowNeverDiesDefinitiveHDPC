@@ -25,6 +25,9 @@ public static class Controller
     public static ushort State = 0xFFFF;
     public static byte RightX = 0x80;
     public static byte RightY = 0x80;
+    // game frames presented so far: the pad is sampled once per frame (BIOS pad read at each flip)
+    public static long GameFrame;
+
     public static byte LeftX = 0x80;
     public static byte LeftY = 0x80;
 

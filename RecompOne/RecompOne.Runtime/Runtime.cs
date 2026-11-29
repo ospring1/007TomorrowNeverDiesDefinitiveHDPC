@@ -287,6 +287,7 @@ public static class Runtime
         Hle.PrimIdentity.EndFrame();
         Gte.CloseFrame();
         FrameClock.MarkFrame();
+        Hardware.Controller.GameFrame++;
         Sdk.LibCd.Tick();
         if (Cpu != null && Mem != null) Sdk.LibMcrd.Tick(Cpu, Mem);
         if (Mem != null)

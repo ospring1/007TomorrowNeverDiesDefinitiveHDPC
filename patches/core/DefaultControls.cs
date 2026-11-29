@@ -58,7 +58,11 @@ public static class DefaultControls
             TurnSensitivity = EnvFloat("TND_MOUSE_TURN_SENS", 1.0f),
             StickDeadzone = EnvFloat("TND_MOUSE_DEADZONE", 0.25f),
             SmoothingMs = EnvFloat("TND_MOUSE_SMOOTH", 45f),
-            InvertY = Environment.GetEnvironmentVariable("TND_MOUSE_INVERT") == "1"
+            InvertY = Environment.GetEnvironmentVariable("TND_MOUSE_INVERT") == "1",
+            // 007 reads only the digital pad: mouse and both sticks become d-pad presses (sight while aiming,
+            // turning otherwise)
+            Digital = Environment.GetEnvironmentVariable("TND_MOUSE_ANALOG") != "1",
+            AimButton = Controller.R1
         };
     }
 

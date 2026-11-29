@@ -139,9 +139,10 @@ public static unsafe class InputManager
 
         var state = PollKeyboard();
         ApplyMouseLook(ref state);
+        PollGamepads(ref state);
+        ApplyDigitalLook(ref state);
         // RECOMPONE_STICK_TEST=lx,ly,rx,ry (diagnostics): hold the sticks at these values
         if (StickTest is { } st) state.Sticks = st;
-        PollGamepads(ref state);
         if (!_gameInput) return;
         Controller.State = state.State;
         Controller.State2 = state.State2;
@@ -587,6 +588,71 @@ public static unsafe class InputManager
         lock (_lookGate) _lookHasPos = false;
     }
 
+    // ---- digital look: mouse and controller sticks as d-pad presses (games without analog support) ----
+    private static Vector2 _mouseVec;
+    private static long _pulseFrame = -1;
+    private static float _accX, _accY;
+    private static ushort _pulseBits;
+
+    private static void ApplyDigitalLook(ref GameInput input)
+    {
+        var look = MouseLook.Settings;
+        if (!look.Enabled || !look.Digital) return;
+        if (_macroActive != null || _macroQueue.Count > 0)
+        {
+            _mouseVec = Vector2.Zero;
+            return;
+        }
+
+        var aiming = (input.State & look.AimButton) == 0; // active low
+        var mouse = _mouseVec;
+        _mouseVec = Vector2.Zero;
+        if (!aiming) mouse.Y = 0f;
+
+        float Dz(byte b)
+        {
+            var d = (b - 128) / 127f;
+            var a = MathF.Abs(d);
+            if (a < look.PadDeadzone) return 0f;
+            return MathF.Sign(d) * Math.Clamp((a - look.PadDeadzone) / (1f - look.PadDeadzone), 0f, 1f);
+        }
+
+        var (lx, ly, rx, ry) = input.Sticks;
+        // left stick: like the d-pad (walk/turn, or the sight while aiming); right stick: the sight while
+        // aiming, turning otherwise
+        var x = mouse.X + Dz(lx) + Dz(rx);
+        var y = mouse.Y + Dz(ly) + (aiming ? Dz(ry) : 0f);
+        x = Math.Clamp(x, -1f, 1f);
+        y = Math.Clamp(y, -1f, 1f);
+
+        // one decision per game frame (the pad is read once per frame): pressed for a share of the frames
+        // equal to the deflection, so slow motion turns slowly and fast motion keeps the button down
+        var frame = Hardware.Controller.GameFrame;
+        if (frame != _pulseFrame)
+        {
+            _pulseFrame = frame;
+            _pulseBits = 0;
+            Step(ref _accX, x, Hardware.Controller.Right, Hardware.Controller.Left);
+            Step(ref _accY, y, Hardware.Controller.Down, Hardware.Controller.Up);
+        }
+        input.State &= (ushort)~_pulseBits;
+
+        static void Step(ref float acc, float value, ushort positive, ushort negative)
+        {
+            if (MathF.Abs(value) < 0.001f)
+            {
+                acc = 0f;
+                return;
+            }
+            // a change of direction starts fresh
+            if (MathF.Sign(acc) != 0 && MathF.Sign(acc) != MathF.Sign(value)) acc = 0f;
+            acc += value;
+            if (MathF.Abs(acc) < 1f) return;
+            acc -= MathF.Sign(acc);
+            _pulseBits |= value > 0 ? positive : negative;
+        }
+    }
+
     private static void ApplyMouseLook(ref GameInput input)
     {
         var now = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -634,6 +700,13 @@ public static unsafe class InputManager
             if (MathF.Abs(value) < 0.002f) return 0x80;
             var mag = Math.Clamp(deadzone + MathF.Abs(value) * (1f - deadzone), 0f, 1f);
             return (byte)Math.Clamp(128 + MathF.Sign(value) * mag * 127f, 0f, 255f);
+        }
+
+        if (look.Digital)
+        {
+            // turned into d-pad presses later, together with the controller sticks
+            _mouseVec = v;
+            return;
         }
 
         var x = Axis(v.X, look.StickDeadzone);
@@ -698,6 +771,8 @@ public static unsafe class InputManager
         return Enum.TryParse<Key>(name, out var k) && kb.IsKeyPressed(k);
     }
 
+    private static byte Larger(byte a, byte b) => Math.Abs(a - 128) >= Math.Abs(b - 128) ? a : b;
+
     private static void PollGamepads(ref GameInput input)
     {
         if (_sdl == null) return;
@@ -708,7 +783,10 @@ public static unsafe class InputManager
             input.State = PadState(_pad0, bind, input.State);
             var (lx, ly) = Stick(_pad0, bind.LeftStickX, bind.LeftStickY);
             var (rx, ry) = Stick(_pad0, bind.RightStickX, bind.RightStickY);
-            input.Sticks = (lx, ly, rx, ry);
+            // combined with what the mouse already put there: per axis, the larger deflection wins (a
+            // connected controller at rest must not cancel mouse look)
+            var s = input.Sticks;
+            input.Sticks = (Larger(lx, s.Item1), Larger(ly, s.Item2), Larger(rx, s.Item3), Larger(ry, s.Item4));
         }
 
         if (_pad1 != null)
