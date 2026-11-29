@@ -1179,6 +1179,26 @@
     "settings.input.layout.playstation": {
       "en": "PlayStation", "pt-BR": "PlayStation", "es-419": "PlayStation", "ja-JP": "PlayStation", "zh-CN": "PlayStation", "fr-FR": "PlayStation"
     },
+    "settings.input.aim_sensitivity": {
+      "en": "Aim sensitivity (mouse)", "pt-BR": "Sensibilidade da mira (mouse)", "es-419": "Sensibilidad de la mira (mouse)",
+      "ja-JP": "照準感度 (マウス)", "zh-CN": "瞄准灵敏度 (鼠标)", "fr-FR": "Sensibilité de visée (souris)"
+    },
+    "settings.input.aim_sensitivity_hint": {
+      "en": "How fast the sight moves with the mouse while aiming",
+      "pt-BR": "Velocidade da mira com o mouse enquanto mira",
+      "es-419": "Velocidad de la mira con el mouse al apuntar",
+      "ja-JP": "照準中のマウスでの照準移動の速さ", "zh-CN": "瞄准时鼠标移动准星的速度", "fr-FR": "Vitesse du viseur à la souris pendant la visée"
+    },
+    "settings.input.turn_sensitivity": {
+      "en": "Turn sensitivity (mouse)", "pt-BR": "Sensibilidade do giro (mouse)", "es-419": "Sensibilidad de giro (mouse)",
+      "ja-JP": "旋回感度 (マウス)", "zh-CN": "转向灵敏度 (鼠标)", "fr-FR": "Sensibilité de rotation (souris)"
+    },
+    "settings.input.turn_sensitivity_hint": {
+      "en": "How fast the character turns with the mouse when not aiming",
+      "pt-BR": "Velocidade do giro do personagem com o mouse sem mirar",
+      "es-419": "Velocidad de giro del personaje con el mouse sin apuntar",
+      "ja-JP": "照準していない時のマウスでの旋回の速さ", "zh-CN": "未瞄准时鼠标转向的速度", "fr-FR": "Vitesse de rotation du personnage à la souris hors visée"
+    },
     "settings.input.unbound": {
       "en": "unbound",
       "pt-BR": "sem atalho",

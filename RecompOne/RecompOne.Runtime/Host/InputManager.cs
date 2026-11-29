@@ -709,7 +709,7 @@ public static unsafe class InputManager
         }
 
         if (turning) delta.Y = 0f;
-        if (turning) delta *= look.TurnSensitivity / Math.Max(0.01f, look.Sensitivity);
+        if (turning) delta *= look.TurnSensitivity * MouseLook.TurnSensitivityOption.Value / Math.Max(0.01f, look.Sensitivity);
         if (look.Digital)
         {
             // raw motion, scaled, straight to the d-pad presses (no smoothing: no added delay)

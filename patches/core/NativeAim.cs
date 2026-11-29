@@ -19,12 +19,15 @@ public static class NativeAim
     };
 
     // angle units (1/4096 of a turn) per scaled mouse pixel
-    private static readonly float UnitsPerPixel = EnvFloat("TND_YAW_SCALE", 1.5f);
+    // (times the "aim sensitivity" setting)
+    private static readonly float BaseUnitsPerPixel = EnvFloat("TND_YAW_SCALE", 0.75f);
+    private static float UnitsPerPixel => BaseUnitsPerPixel * MouseLook.AimSensitivity.Value;
     private static readonly bool Disabled = Environment.GetEnvironmentVariable("TND_NATIVE_YAW") == "0";
     private static float _rest, _pitchRest;
     // the sight's tilt limits (the game's own W/S reach the floor at about -450)
-    private static readonly int PitchMin = (int)EnvFloat("TND_PITCH_MIN", -900f);
-    private static readonly int PitchMax = (int)EnvFloat("TND_PITCH_MAX", 900f);
+    private static readonly int PitchMin = (int)EnvFloat("TND_PITCH_MIN", -700f);
+    // looking higher than the game itself allows leaves a black band: the sky is built for its own range
+    private static readonly int PitchMax = (int)EnvFloat("TND_PITCH_MAX", 400f);
 
     public static void Register()
     {

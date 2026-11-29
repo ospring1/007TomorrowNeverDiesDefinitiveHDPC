@@ -13,6 +13,12 @@ public sealed class MouseLook
 
     public bool Active => Enabled && !OriginalControls.Value;
 
+    // multipliers chosen in the input settings
+    public static readonly Config.Option<float> AimSensitivity = Config.Options.Float("input.aim_sensitivity", 1f)
+        .Normalized(static v => Math.Clamp(v, 0.1f, 4f));
+    public static readonly Config.Option<float> TurnSensitivityOption = Config.Options.Float("input.turn_sensitivity", 1f)
+        .Normalized(static v => Math.Clamp(v, 0.1f, 4f));
+
     // binding(s) that activate it, same names as KeyBindings ("MouseRight", "ShiftLeft", "A|B")
     public string Hold { get; set; } = "MouseRight";
 

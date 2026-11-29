@@ -58,6 +58,18 @@ public sealed class InputPage
         };
         SettingsWidgets.Combo(InputOptions.Layout, "settings.input.layout", layouts, "settings.input.layout_hint");
         ImGui.Spacing();
+
+        if (MouseLook.Settings.Enabled)
+        {
+            using (Ui.Disabled(MouseLook.OriginalControls.Value))
+            {
+                SettingsWidgets.Slider(MouseLook.AimSensitivity, "settings.input.aim_sensitivity", 0.1f, 4f, "%.2fx",
+                    "settings.input.aim_sensitivity_hint");
+                SettingsWidgets.Slider(MouseLook.TurnSensitivityOption, "settings.input.turn_sensitivity", 0.1f, 4f, "%.2fx",
+                    "settings.input.turn_sensitivity_hint");
+            }
+            ImGui.Spacing();
+        }
         DrawDeviceSelector();
         ImGui.Spacing();
         DrawPadSelector();
