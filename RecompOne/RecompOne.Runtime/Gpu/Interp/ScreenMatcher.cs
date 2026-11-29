@@ -371,6 +371,7 @@ internal sealed class ScreenMatcher
     public bool TryReproject(int index, in TriRecord tri, FrameGraph previous, float weight, out TriRecord moved)
     {
         moved = tri;
+        if (index == 0 && ReprojectLog) LogReproject(previous);
         if (_cut || previous != _previous || index >= _currentTris || !_worldReady) return false;
         // held by the camera (HUD icons, unmoved shapes): as the game drew them
         if (FixedSlot(tri.Transform) || FixedSlot(tri.TransformB) || FixedSlot(tri.TransformC)) return true;
@@ -400,10 +401,21 @@ internal sealed class ScreenMatcher
         return true;
     }
 
+    private static readonly bool ReprojectLog = Environment.GetEnvironmentVariable("RECOMPONE_REPROJECT_LOG") == "1";
+    private FrameGraph? _loggedFrame;
+
+    private void LogReproject(FrameGraph previous)
+    {
+        if (_current == _loggedFrame) return;
+        _loggedFrame = _current;
+        var reason = _cut ? "cut" : previous != _previous ? "prevmismatch" : !_worldReady ? "noworld" : "ok";
+        Console.WriteLine($"[reproj] {reason} paired={Paired}/{Candidates} camNow={(_current != null ? CameraOf(_current) : -9)} camPrev={(_previous != null ? CameraOf(_previous) : -9)} hasView={_current?.HasView}");
+    }
+
     private readonly Dictionary<(int, int), Vector2> _vertexShift = new();
     private FrameGraph? _vertexFrame;
     private float _vertexWeight = float.NaN;
-    private const float MaxShift = 400f;
+    private const float MaxShift = 3000f;
 
     private int OwnerOf(in HleVertex v, int slot)
     {
@@ -436,7 +448,8 @@ internal sealed class ScreenMatcher
             if (FixedSlot(slot)) return Vector2.Zero;
             if (!WorldSlot(slot) && !World(in v) && ObjectShift(slot, weight, out var piece)) return piece;
             var probe = v;
-            if (!FarOff(in v.Camera) && Reproject(ref probe, weight, MotionOf(slot, in v)))
+            // (near the camera a corner moves far on screen: that is its real motion, taken as is)
+            if (Reproject(ref probe, weight, MotionOf(slot, in v)))
             {
                 var d = new Vector2(probe.X - x, probe.Y - y);
                 if (d.Length() <= MaxShift) return d;
