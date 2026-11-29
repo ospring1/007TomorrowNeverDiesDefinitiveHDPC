@@ -31,6 +31,10 @@ public static class DisplayOptions
     public static readonly Option<bool> Fullscreen = Options.Bool("display.fullscreen");
     public static readonly Option<bool> VSync = Options.Bool("display.vsync");
 
+    // fullscreen refresh rate in hz; 0 keeps the monitor's current one
+    public static readonly Option<int> RefreshRate = Options.Int("display.refresh_rate", 0)
+        .Normalized(static v => Math.Clamp(v, 0, 1000));
+
     public static readonly Option<int> RenderScale = Options.Int("display.render_scale", 4)
         .Normalized(static v => Math.Clamp(v, 1, 8));
 

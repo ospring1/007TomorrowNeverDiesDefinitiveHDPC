@@ -22,6 +22,19 @@ public static class DisplayPage
 
         if (SettingsWidgets.Toggle(DisplayOptions.VSync, "settings.display.vsync", "settings.display.vsync_hint"))
             HostWindow.SetVSync(DisplayOptions.VSync);
+
+        // fullscreen refresh rate: the rates the monitor offers at the desktop resolution
+        var rates = HostWindow.AvailableRefreshRates();
+        var choices = new List<(int, string)> { (0, Localization.T("settings.display.refresh_rate.monitor")) };
+        foreach (var r in rates) choices.Add((r, $"{r} Hz"));
+        if (DisplayOptions.RefreshRate.Value > 0 && !rates.Contains(DisplayOptions.RefreshRate.Value))
+            choices.Add((DisplayOptions.RefreshRate.Value, $"{DisplayOptions.RefreshRate.Value} Hz"));
+        using (Ui.Disabled(!DisplayOptions.Fullscreen))
+        {
+            if (SettingsWidgets.Combo(DisplayOptions.RefreshRate, "settings.display.refresh_rate", choices.ToArray(),
+                    "settings.display.refresh_rate_hint"))
+                HostWindow.ApplyRefreshRate();
+        }
     }
 
     private static void DrawRenderer()

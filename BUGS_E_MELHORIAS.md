@@ -67,6 +67,8 @@ O `launch.cfg` aceita linhas `CHAVE=VALOR`, lidas antes de o jogo iniciar. As ch
   - cenário reprojetado em 3D com a câmera interpolada;
   - personagens como peça única;
   - HUD fixo.
+- **Taxa de atualização (Hz) no menu de vídeo** (`display.refresh_rate`, `HostWindow.ApplyRefreshRate`): lista as frequências que o monitor aceita na resolução atual e aplica em tela cheia (`glfwSetWindowMonitor`); 0 = padrão do monitor.
+- **FPS do menu valendo no launcher:** o `launch.cfg` não força mais 20 fps (`RECOMPONE_FPS` saiu dele).
 - **Filtro de textura nítido** (`display.texture_filter` = 3): o texel fica nítido e só a borda entre texels é suavizada. Fica bonito, segundo o usuário.
 - **Estimativa de profundidade** (`GpuRaster.FillMissingW`): polígonos com algum canto 3D ficam sempre com perspectiva.
 - **Infraestrutura:**

@@ -717,6 +717,30 @@
       "zh-CN": "使游戏刷新率与显示器的刷新率同步",
       "fr-FR": "Synchronise l'application avec le taux de rafraichissement de l'écran"
     },
+    "settings.display.refresh_rate": {
+      "en": "Refresh rate (Hz)",
+      "pt-BR": "Taxa de atualização (Hz)",
+      "es-419": "Tasa de refresco (Hz)",
+      "ja-JP": "リフレッシュレート (Hz)",
+      "zh-CN": "刷新率 (Hz)",
+      "fr-FR": "Taux de rafraîchissement (Hz)"
+    },
+    "settings.display.refresh_rate_hint": {
+      "en": "Monitor refresh rate in fullscreen. Use it together with the frame rate below (e.g. 240 Hz and 240 FPS)",
+      "pt-BR": "Frequência do monitor em tela cheia. Use junto com a taxa de quadros abaixo (ex.: 240 Hz e 240 FPS)",
+      "es-419": "Frecuencia del monitor en pantalla completa. Úsala junto con la tasa de cuadros (ej.: 240 Hz y 240 FPS)",
+      "ja-JP": "フルスクリーン時のモニター周波数。下のフレームレートと合わせて使用します",
+      "zh-CN": "全屏时的显示器刷新率。请与下方的帧率配合使用",
+      "fr-FR": "Fréquence de l'écran en plein écran. À utiliser avec la fréquence d'images ci-dessous"
+    },
+    "settings.display.refresh_rate.monitor": {
+      "en": "Monitor default",
+      "pt-BR": "Padrão do monitor",
+      "es-419": "Predeterminada del monitor",
+      "ja-JP": "モニターの既定",
+      "zh-CN": "显示器默认",
+      "fr-FR": "Par défaut de l'écran"
+    },
     "settings.display.render_scale": {
       "en": "Render scale",
       "pt-BR": "Escala de renderização",

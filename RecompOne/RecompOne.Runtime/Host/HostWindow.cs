@@ -370,7 +370,63 @@ public static class HostWindow
     {
         if (_window == null) return;
         _window.WindowState = on ? WindowState.Fullscreen : WindowState.Normal;
-        if (on) SetAutoIconify(false);
+        if (on)
+        {
+            SetAutoIconify(false);
+            ApplyRefreshRate();
+        }
+    }
+
+    // the refresh rates the primary monitor offers at its current resolution, highest first
+    public static unsafe int[] AvailableRefreshRates()
+    {
+        try
+        {
+            var glfw = Silk.NET.GLFW.Glfw.GetApi();
+            var monitor = glfw.GetPrimaryMonitor();
+            if (monitor == null) return [];
+            var current = glfw.GetVideoMode(monitor);
+            var modes = glfw.GetVideoModes(monitor, out var count);
+            var rates = new SortedSet<int>(Comparer<int>.Create(static (a, b) => b.CompareTo(a)));
+            for (var i = 0; i < count; i++)
+            {
+                var m = modes[i];
+                if (current != null && (m.Width != current->Width || m.Height != current->Height)) continue;
+                if (m.RefreshRate > 0) rates.Add(m.RefreshRate);
+            }
+            return rates.ToArray();
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+    // fullscreen at the chosen refresh rate (display.refresh_rate), same resolution as the desktop
+    public static unsafe void ApplyRefreshRate()
+    {
+        if (_headless || _window == null || !DisplayOptions.Fullscreen) return;
+        var wanted = DisplayOptions.RefreshRate.Value;
+        try
+        {
+            var handle = _window.Native?.Glfw;
+            if (handle is not { } h) return;
+            var glfw = Silk.NET.GLFW.Glfw.GetApi();
+            var monitor = glfw.GetPrimaryMonitor();
+            if (monitor == null) return;
+            var current = glfw.GetVideoMode(monitor);
+            if (current == null) return;
+            var rate = wanted > 0 ? wanted : Silk.NET.GLFW.Glfw.DontCare;
+            if (wanted > 0 && current->RefreshRate == wanted) return;
+            glfw.SetWindowMonitor((Silk.NET.GLFW.WindowHandle*)h, monitor, 0, 0, current->Width, current->Height, rate);
+            Console.WriteLine($"[Host] fullscreen refresh request: {(wanted > 0 ? wanted + " hz" : "monitor default")}");
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[Host] cant set refresh rate: {e.Message}");
+        }
+        ApplySwapInterval();
+        FrameClock.Resync();
     }
 
     private static unsafe void SetAutoIconify(bool on)
@@ -485,7 +541,11 @@ public static class HostWindow
         
         _dpiScale = QueryDpiScale();
         Console.WriteLine($"[Host] display scale: {_dpiScale:0.##}x");
-        if (DisplayOptions.Fullscreen) SetAutoIconify(false);
+        if (DisplayOptions.Fullscreen)
+        {
+            SetAutoIconify(false);
+            if (DisplayOptions.RefreshRate.Value > 0) ApplyRefreshRate();
+        }
         
         Cdrom.DiscFs.MissingDisc = PickDisc;
         Context = new HostContext(_gl, _window, input);
