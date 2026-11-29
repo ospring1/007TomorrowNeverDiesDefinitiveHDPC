@@ -80,9 +80,35 @@ public sealed partial class Gpu
     // camera (the mission opening's iris mask is a fan of them around the hole). When the hole is almost
     // closed its inner corners are a pixel apart and neighbouring triangles leave sub-pixel slits that the
     // console's 1x raster rounds away but a high resolution shows as thin streaks.
+    // TND_REGION_CLUT=hex (diagnostics): the region log only shows polygons with this palette
+    private static readonly int RegionClut = Environment.GetEnvironmentVariable("TND_REGION_CLUT") is { Length: > 0 } rc ? Convert.ToInt32(rc, 16) : -1;
+
     private static readonly bool OldFan = Environment.GetEnvironmentVariable("TND_OLD_FAN") == "1";
 
-    private static bool IsFlatScreenFan(Span<Vert> v)
+    private bool IsFlatScreenFan(Span<Vert> v)
+    {
+        if (!IsFlatShape(v)) return false;
+        var w = Math.Max(v[0].X, Math.Max(v[1].X, v[2].X)) - Math.Min(v[0].X, Math.Min(v[1].X, v[2].X));
+        var h = Math.Max(v[0].Y, Math.Max(v[1].Y, v[2].Y)) - Math.Min(v[0].Y, Math.Min(v[1].Y, v[2].Y));
+        if (w >= 120 || h >= 120) return true;
+        // smaller pieces of the mask (between a large hole and the screen edge) still reach a corner off
+        // screen; at least two 3D corners at the same depth so ordinary scenery is not taken for it
+        if (OldFan || w + h < 12) return false;
+        var natives = 0;
+        var off = false;
+        for (var i = 0; i < 3; i++)
+        {
+            if (v[i].Native) natives++;
+            off |= OffScreen(in v[i]);
+        }
+        return natives >= 2 && off;
+    }
+
+    private bool OffScreen(in Vert p) =>
+        p.X < _drawAreaLeft - 1 || p.X > _drawAreaLeft + 700 || p.Y < _drawAreaTop - 1 || p.Y > _drawAreaBottom + 1;
+
+    // every 3D corner at one depth (a corner may miss its match)
+    private static bool IsFlatShape(Span<Vert> v)
     {
         // all 3D corners at one depth (a corner may miss its match)
         float depth = float.NaN;
@@ -94,10 +120,7 @@ public sealed partial class Gpu
             else if (v[i].Pw != depth) return false;
         }
         // (the corners without a match would otherwise keep sub-pixel neighbours and open slits)
-        if (natives < (OldFan ? 3 : 1)) return false;
-        var w = Math.Max(v[0].X, Math.Max(v[1].X, v[2].X)) - Math.Min(v[0].X, Math.Min(v[1].X, v[2].X));
-        var h = Math.Max(v[0].Y, Math.Max(v[1].Y, v[2].Y)) - Math.Min(v[0].Y, Math.Min(v[1].Y, v[2].Y));
-        return w >= 120 || h >= 120;
+        return natives >= (OldFan ? 3 : 1);
     }
 
     private static bool TooLarge(in Vert a, in Vert b, in Vert c)
@@ -253,7 +276,7 @@ public sealed partial class Gpu
                 if (v[i].Native) nat++;
             }
 
-            if (rx1 >= rg.X0 && rx0 <= rg.X1 && ry1 >= rg.Y0 && ry0 <= rg.Y1 && (Environment.TickCount64 - Dispatch.Dispatcher.LastOverlayTicks) / 1000.0 >= RegionAfter && ++_regionLogs > 0)
+            if ((RegionClut < 0 || clut == RegionClut) && rx1 >= rg.X0 && rx0 <= rg.X1 && ry1 >= rg.Y0 && ry0 <= rg.Y1 && (Environment.TickCount64 - Dispatch.Dispatcher.LastOverlayTicks) / 1000.0 >= RegionAfter && ++_regionLogs > 0)
                 Console.WriteLine("[region] " +$"region poly n={n} tex={tex} semi={semi} raw={raw} gouraud={gouraud} rgb=({cr},{cg},{cb}) " +
                                   $"x=[{rx0},{rx1}] y=[{ry0},{ry1}] native={nat} site=0x{(v[0].Native ? Gte.SiteOf(v[0].Transform) : 0):X8} clut=0x{clut:X4} tpage=({_texPageX},{_texPageY}) " +
                                   $"area=[{_drawAreaLeft},{_drawAreaTop}]-[{_drawAreaRight},{_drawAreaBottom}] base=0x{_fifoBase:X8} v=" +
@@ -370,8 +393,7 @@ public sealed partial class Gpu
             float cx = (v[0].X + v[1].X + v[2].X) / 3f, cy = (v[0].Y + v[1].Y + v[2].Y) / 3f;
             for (var i = 0; i < 3; i++)
             {
-                var off = v[i].X < _drawAreaLeft - 1 || v[i].X > _drawAreaLeft + 700 ||
-                          v[i].Y < _drawAreaTop - 1 || v[i].Y > _drawAreaBottom + 1;
+                var off = OffScreen(in v[i]);
                 if (off)
                 {
                     v[i].X += 3 * Math.Sign(v[i].X - cx);

@@ -100,7 +100,7 @@ public static class NativeGeometry
         }
         // primitives can be drawn after the flip that moved this frame's anchors to the stale set
         var found = TryAnchor((short)word, (short)(word >> 16), out vertex);
-        if (!found && !Legacy && rowShift > 0 && (short)(word >> 16) >= rowShift / 2 &&
+        if (!found && rowShift > 0 && (short)(word >> 16) >= rowShift / 2 &&
             TryAnchor((short)word, (short)(word >> 16) - rowShift, out vertex))
         {
             found = true;
@@ -120,7 +120,7 @@ public static class NativeGeometry
         }
 
         // the projected point must be where the word puts it (or beyond it, when the GTE saturated it)
-        if (!Legacy && (!Fits(vertex.Screen.X, (short)word) || !Fits(vertex.Screen.Y + shiftY, (short)(word >> 16))))
+        if (!Fits(vertex.Screen.X, (short)word) || !Fits(vertex.Screen.Y + shiftY, (short)(word >> 16)))
         {
             AnchorConflicts++;
             shiftY = 0;
@@ -229,7 +229,7 @@ public static class NativeGeometry
             return false;
         }
 
-        // TND_LEGACY_ANCHORS=1: the original lookup (this frame and the previous one only)
+        // TND_LEGACY_ANCHORS=1: this frame and the previous one only (no third generation)
         var current = _anchors.TryGetValue(word, out vertex);
         var found = current;
         if (_staleAnchors.TryGetValue(word, out var stale))

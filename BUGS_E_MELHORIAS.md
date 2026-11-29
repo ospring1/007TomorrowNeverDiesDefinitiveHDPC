@@ -35,7 +35,7 @@ O `launch.cfg` aceita linhas `CHAVE=VALOR`, lidas antes de o jogo iniciar. As ch
 |---|---|---|
 | "V" e frestas na máscara preta | A máscara é um leque de triângulos, e em resolução alta frestas menores que 1 pixel aparecem | Triângulos grandes de mesma profundidade são desenhados como 2D (`IsFlatScreenFan`) |
 | "V" voltando quando um canto não achava profundidade | A regra exigia os 3 cantos com 3D | Basta um canto com 3D |
-| Dois vãos minúsculos à esquerda (também a 20 fps) | Junções em T entre triângulos da máscara | Cantos fora da tela empurrados 3 px para fora; os demais, ¾ px. A borda do círculo não muda |
+| Dois vãos minúsculos à esquerda (também a 20 fps, só visíveis em 1080p, por 2 quadros) | Junções em T entre triângulos da máscara; os pedaços menores que 120 px perto da borda não eram reconhecidos; no modo estável a profundidade não era achada nos quadros da metade de baixo da VRAM | Cantos fora da tela empurrados 3 px para fora, os demais ¾ px; pedaços menores reconhecidos quando têm um canto fora da tela e dois cantos 3D na mesma profundidade; o modo antigo (`TND_LEGACY_ANCHORS`) passou a buscar nas duas metades. Verificado capturando a 1920x1080 |
 
 ### 240 Hz (interpolação)
 
@@ -91,6 +91,8 @@ O `launch.cfg` aceita linhas `CHAVE=VALOR`, lidas antes de o jogo iniciar. As ch
 
 ## Tentativas que não funcionaram (não repetir)
 
+- Verificar frestas em captura de janela 1280x720: a redução da imagem esconde frestas que aparecem em 1080p. Capturar sempre na resolução cheia (scratchpad urst.py com BURST_BIG=1).
+
 - Votar a "série do cenário" por quadro na busca de vértices 3D: fez tudo tremer.
 - Estimar a profundidade de polígonos sem nenhum canto 3D pelos vizinhos: a parede de floresta passou a tremer.
 - Escolher a câmera como "o transform com mais triângulos": em closes, o personagem ganha do chão.
@@ -103,7 +105,7 @@ O `launch.cfg` aceita linhas `CHAVE=VALOR`, lidas antes de o jogo iniciar. As ch
 |---|---|
 | `RECOMPONE_FPS=n` | Sobrepõe o `display.fps` (0 = nativo) |
 | `TND_LEGACY_ANCHORS=1` | Busca de vértices 3D original |
-| `TND_OLD_FAN=1` | Regra antiga da íris (3 cantos 3D) |
+| `TND_OLD_FAN=1` | Regra antiga da íris (3 cantos 3D, só triângulos grandes). Não usar: traz o "V" de volta |
 | `TND_NO_DEPTH_ESTIMATE=1` | Sem estimativa de profundidade |
 | `RECOMPONE_NO_FLAT_REFINE=1` | Sem reconstrução de vértices de subdivisão |
 | `RECOMPONE_SCREEN_NO_WORLD=1` | Sem reprojeção 3D do cenário |
@@ -113,7 +115,7 @@ O `launch.cfg` aceita linhas `CHAVE=VALOR`, lidas antes de o jogo iniciar. As ch
 | `TND_CLOCK_PROBE=1` | Contadores no log |
 | `TND_WATCH_ADDR=hex` | Mostra quem escreve num endereço da RAM |
 | `TND_VIEW_DUMP=1` | Mostra a câmera no log |
-| `TND_LOG_REGION=x0,y0,x1,y1` | Polígonos numa região |
+| `TND_LOG_REGION=x0,y0,x1,y1` | Polígonos numa região (`TND_REGION_CLUT=hex` filtra pela paleta; `TND_REGION_AFTER=s`) |
 | `TND_ONLY_FAN=1` | Desenha só a máscara da íris |
 | `RECOMPONE_TRI_DUMP=pasta` | Despeja os triângulos durante o giro |
 | `RECOMPONE_WORLD_LOG=1` | Erro de reprojeção no log |
