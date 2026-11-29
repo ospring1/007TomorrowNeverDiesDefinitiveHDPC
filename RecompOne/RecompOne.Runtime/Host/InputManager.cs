@@ -139,6 +139,8 @@ public static unsafe class InputManager
 
         var state = PollKeyboard();
         ApplyMouseLook(ref state);
+        // RECOMPONE_STICK_TEST=lx,ly,rx,ry (diagnostics): hold the sticks at these values
+        if (StickTest is { } st) state.Sticks = st;
         PollGamepads(ref state);
         if (!_gameInput) return;
         Controller.State = state.State;
@@ -537,6 +539,9 @@ public static unsafe class InputManager
     private static Vector2 _lookVelocity;
     private static long _lookLastTicks;
     private static bool _lookCaptured;
+
+    private static readonly (byte, byte, byte, byte)? StickTest = Environment.GetEnvironmentVariable("RECOMPONE_STICK_TEST") is { Length: > 0 } t && t.Split(',') is { Length: 4 } p
+        ? (byte.Parse(p[0]), byte.Parse(p[1]), byte.Parse(p[2]), byte.Parse(p[3])) : null;
 
     private static bool MouseLookHeld()
     {
