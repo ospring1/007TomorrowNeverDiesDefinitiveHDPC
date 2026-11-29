@@ -413,7 +413,10 @@ public static unsafe class InputManager
         // while the aim key is held only the mouse (and the left stick) move the sight: these keyboard
         // buttons are let go (macros and conditional bindings, applied next, still work)
         if (MouseLook.Settings.AimBlockedButtons != 0 && MouseLookHeld()) input.State |= MouseLook.Settings.AimBlockedButtons;
-        input.State &= (ushort)~PollMacros(kb);
+        var macroBits = PollMacros(kb);
+        // a running macro owns the d-pad: a held walk key (W/S) would hide its direction taps from the game
+        if (_macroActive != null) input.State |= (ushort)(Controller.Up | Controller.Down | Controller.Left | Controller.Right);
+        input.State &= (ushort)~macroBits;
         return input;
     }
 

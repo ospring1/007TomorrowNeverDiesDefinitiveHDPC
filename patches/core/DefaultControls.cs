@@ -55,7 +55,7 @@ public static class DefaultControls
             Hold = AimButton,
             IdleTurn = Environment.GetEnvironmentVariable("TND_MOUSE_TURN") != "0",
             Sensitivity = EnvFloat("TND_MOUSE_SENS", 1.0f),
-            TurnSensitivity = EnvFloat("TND_MOUSE_TURN_SENS", 1.0f),
+            TurnSensitivity = EnvFloat("TND_MOUSE_TURN_SENS", 0.7f), // tuned by playing: "1.00x" in the settings
             StickDeadzone = EnvFloat("TND_MOUSE_DEADZONE", 0.25f),
             SmoothingMs = EnvFloat("TND_MOUSE_SMOOTH", 45f),
             InvertY = Environment.GetEnvironmentVariable("TND_MOUSE_INVERT") == "1",
