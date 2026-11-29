@@ -185,6 +185,32 @@ public static class WideTerrain
         // the ground is projected with the camera matrix itself: the interpolation's camera of this frame
         RecompOne.Runtime.Interp.ScreenView.Capture();
         if (FindCamera) ProbeCamera(m);
+        if (DumpView && _viewDumps < 40) DumpRefView(m);
+    }
+
+    // TND_VIEW_DUMP=1 (diagnostics): the GsRVIEW2-like view at 0x80115C4C next to the GTE camera matrix
+    private static readonly bool DumpView = Environment.GetEnvironmentVariable("TND_VIEW_DUMP") == "1";
+    private static int _viewDumps;
+    private static long _lastViewDump;
+
+    private static void DumpRefView(IMemory m)
+    {
+        var now = Environment.TickCount64;
+        if (now - _lastViewDump < 300) return;
+        _lastViewDump = now;
+        _viewDumps++;
+        var words = new int[8];
+        for (var i = 0; i < 8; i++) words[i] = (int)m.ReadU32(0x80115C4Cu + (uint)i * 4u);
+        Span<short> r = stackalloc short[9];
+        for (var i = 0; i < 5; i++)
+        {
+            var w = RecompOne.Runtime.Gte.ReadControl(i);
+            r[i * 2] = (short)w;
+            if (i * 2 + 1 < 9) r[i * 2 + 1] = (short)(w >> 16);
+        }
+        Span<int> t = stackalloc int[3];
+        for (var i = 0; i < 3; i++) t[i] = (int)RecompOne.Runtime.Gte.ReadControl(5 + i);
+        Console.WriteLine($"[view] rview=({string.Join(",", words)}) R=({string.Join(",", r.ToArray())}) T=({t[0]},{t[1]},{t[2]})");
     }
 
     // TND_FIND_CAM=1 (diagnostics): look for the matrix the terrain is projected with in main RAM

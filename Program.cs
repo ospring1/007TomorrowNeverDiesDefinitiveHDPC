@@ -37,6 +37,20 @@ RecompOne.Runtime.Hle.NativeGeometry.Enabled = Environment.GetEnvironmentVariabl
 RecompOne.Runtime.Hle.NativeGeometry.AnchorFallback = Environment.GetEnvironmentVariable("TND_NO_ANCHORS") != "1";
 // the ground is projected before the runtime's flip of the previous frame: its points are two flips old when drawn
 RecompOne.Runtime.Hle.NativeGeometry.OlderAnchors = Environment.GetEnvironmentVariable("TND_NO_OLDER_ANCHORS") != "1";
+// TND_WATCH_ADDR=hex (diagnostics): who writes a RAM word (return address of the writing function)
+if (Environment.GetEnvironmentVariable("TND_WATCH_ADDR") is { Length: > 0 } watch)
+{
+    RecompOne.Runtime.Dispatch.Dispatcher.WatchOffset = Convert.ToUInt32(watch, 16) & 0x1FFFFFu;
+    var watchHits = 0;
+    var seen = new HashSet<uint>();
+    RecompOne.Runtime.Dispatch.Dispatcher.WatchHit = _ =>
+    {
+        var cpu = RecompOne.Runtime.Runtime.Cpu;
+        if (cpu == null || watchHits > 400) return;
+        watchHits++;
+        if (seen.Add(cpu.RA)) Console.WriteLine($"[watchaddr] ra=0x{cpu.RA:X8} sp=0x{cpu.SP:X8} overlay={RecompOne.Runtime.Dispatch.Dispatcher.LastOverlayName}");
+    };
+}
 
 // TND_LOG_REGION=x0,y0,x1,y1: log polygons touching that screen rectangle while a mission is loaded
 if (Environment.GetEnvironmentVariable("TND_LOG_REGION") is { } region && region.Split(',') is { Length: 4 } rp)
