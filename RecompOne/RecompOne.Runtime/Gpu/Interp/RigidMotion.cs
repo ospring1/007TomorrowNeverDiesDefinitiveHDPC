@@ -23,6 +23,14 @@ internal sealed class RigidMotion
 
     public void Add(Vector3 prev, Vector3 now) => _pairs.Add((prev, now));
 
+    // a motion known exactly (from the game's own camera transforms)
+    public void SetExact(Quaternion rotation, Vector3 translation)
+    {
+        Rotation = rotation;
+        Translation = translation;
+        Valid = true;
+    }
+
     public int Count => _pairs.Count;
 
     public void Solve()

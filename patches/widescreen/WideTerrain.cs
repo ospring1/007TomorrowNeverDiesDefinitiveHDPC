@@ -50,6 +50,7 @@ public static class WideTerrain
         int left = CullMargin.Left(width), right = CullMargin.Right(width);
         if (left <= 0 && right <= 0) return;
         int yMin = (short)m.ReadU16(yMinAddr), yMax = (short)m.ReadU16(yMaxAddr);
+        var oy = CullMargin.Vertical(yMin, yMax);
 
         var grid = m.ReadU32(basePtr);
         int cols = (int)m.ReadU32(colsAddr) + 1, rows = (int)m.ReadU32(rowsAddr) + 1;
@@ -62,8 +63,8 @@ public static class WideTerrain
             if ((flags & 1) == 0) continue;
             if ((short)m.ReadU16(rec + 0xCu) <= 0) continue;
             int x = (short)m.ReadU16(rec + 0x8u), y = (short)m.ReadU16(rec + 0xAu);
-            if (y < yMin || y >= yMax) continue;
-            if (x >= 0 && x < width) continue;
+            if (y < yMin - oy || y >= yMax + oy) continue;
+            if (x >= 0 && x < width && y >= yMin && y < yMax) continue;
             if (x < -left || x >= width + right) continue;
             m.WriteU16(rec + 0xEu, (ushort)(flags & ~1));
             GridRestored++;
@@ -96,6 +97,7 @@ public static class WideTerrain
         int left = CullMargin.Left(width), right = CullMargin.Right(width);
         if (left <= 0 && right <= 0) return;
         int yMin = (short)m.ReadU16(yMinAddr), yMax = (short)m.ReadU16(yMaxAddr);
+        var oy = CullMargin.Vertical(yMin, yMax);
         var rowStride = (uint)(_gridCols + 1) * 0x10u;
         Span<uint> corners = stackalloc uint[4];
 
@@ -129,7 +131,7 @@ public static class WideTerrain
                 maxY = Math.Max(maxY, y);
             }
 
-            if (!usable || (!DrawAll && (maxX < -left || minX >= width + right || maxY < yMin || minY >= yMax))) continue;
+            if (!usable || (!DrawAll && (maxX < -left || minX >= width + right || maxY < yMin - oy || minY >= yMax + oy))) continue;
             if (maxX - minX > 2048 || maxY - minY > 2048) continue;
             m.WriteU16(rec + 0x6u, (ushort)(near ? 2 : 0));
             CellsRestored++;
@@ -159,6 +161,7 @@ public static class WideTerrain
         int left = CullMargin.Left(width), right = CullMargin.Right(width);
         if (left <= 0 && right <= 0) return;
         int yMin = (short)m.ReadU16(yMinAddr), yMax = (short)m.ReadU16(yMaxAddr);
+        var oy = CullMargin.Vertical(yMin, yMax);
 
         int minX = int.MaxValue, maxX = int.MinValue, minY = int.MaxValue, maxY = int.MinValue;
         foreach (var rec in _quad)
@@ -172,7 +175,7 @@ public static class WideTerrain
             maxY = Math.Max(maxY, y);
         }
 
-        if (!DrawAll && (maxX < -left || minX >= width + right || maxY < yMin || minY >= yMax)) return;
+        if (!DrawAll && (maxX < -left || minX >= width + right || maxY < yMin - oy || minY >= yMax + oy)) return;
         if (maxX - minX > 2048 || maxY - minY > 2048) return;
         c.V0 = 0u;
         QuadsRestored++;
@@ -260,6 +263,7 @@ public static class WideTerrain
         int left = CullMargin.Left(width), right = CullMargin.Right(width);
         if (left <= 0 && right <= 0) return;
         int yMin = (short)m.ReadU16(yMinAddr), yMax = (short)m.ReadU16(yMaxAddr);
+        var oy = CullMargin.Vertical(yMin, yMax);
 
         for (var i = 0u; i < (uint)_count; i++)
         {
@@ -268,8 +272,8 @@ public static class WideTerrain
             if ((flags & 1) == 0) continue;
             if ((short)m.ReadU16(rec + DepthOffset) <= 0) continue;
             int x = (short)m.ReadU16(rec + XyOffset), y = (short)m.ReadU16(rec + XyOffset + 2);
-            if (y < yMin || y >= yMax) continue;
-            if (x >= 0 && x < width) continue; // off screen for another reason
+            if (y < yMin - oy || y >= yMax + oy) continue;
+            if (x >= 0 && x < width && y >= yMin && y < yMax) continue; // off screen for another reason
             if (x < -left || x >= width + right) continue;
             m.WriteU16(rec + FlagsOffset, (ushort)(flags & ~1));
             Restored++;

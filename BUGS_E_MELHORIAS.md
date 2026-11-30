@@ -139,3 +139,45 @@ O `launch.cfg` aceita linhas `CHAVE=VALOR`, lidas antes de o jogo iniciar. As ch
 | `RECOMPONE_TRI_DUMP=pasta` | Despeja os triângulos durante o giro |
 | `RECOMPONE_WORLD_LOG=1` | Erro de reprojeção no log |
 | `RECOMPONE_PACE_LOG=1` | Ritmo dos quadros no log |
+
+| `RECOMPONE_FRAME_DUMP=pasta,inicio_s,qtd` | Grava todos os quadros apresentados (240 Hz) para análise |
+| `RECOMPONE_REPROJECT_CLASSVIS=1` | Pinta os vértices pela classe da reprojeção (verde rígido, vermelho objeto, ciano girado com a câmera, azul céu, amarelo preso, magenta plano) |
+| `RECOMPONE_REPROJECT_EXACT=1` | Posição sub-pixel exata (experimental, desligado: piorava o giro) |
+| `RECOMPONE_REPROJECT_FITCAM=1` | Só a câmera estimada pelos pares |
+
+## 240 Hz por reprojeção — rodada de análise por quadros (2026-11-29)
+
+Ferramentas (scratchpad): `scenario.py` (abertura / parado / giro com dump de todos os quadros), `blobs.py` (frestas e flicker em área), `pshift.py` (deslocamento da imagem por quadro, por faixa).
+
+Achados e correções:
+1. **Paisagem sem 3D na reprojeção (causa do "puxa e volta")**: com `TND_LEGACY_ANCHORS=1` (vem do `launch.cfg` estável) o terreno, céu e floresta de fundo não tinham ponto 3D e só giravam com a câmera; a câmera orbita o Bond (gira e desloca), então a cada quadro do jogo a imagem voltava ~13 px. Agora o modo reprojeção ignora as âncoras legadas (`NativeGeometry.Legacy`). O estável 20 fps continua igual.
+2. **Céu alternando rígido/objeto a cada quadro**: a cúpula gira em torno do próprio centro (875 acima da câmera), não da câmera; e em quadros alternados não tem pares. Nova classe "girada com a câmera": translação igual nos dois quadros → rotação exata das transformações do jogo (Rp·Rnᵀ) em torno do centro. Personagens (modelos de várias partes) ficam de fora.
+3. **Classificação**: "só rotação" e "rígido" contam separados; peça não-cenário que a câmera explica fica rígida (árvores não viram objeto).
+4. **Cunha preta no chão na borda inferior / barra no topo ao girar**: o culling do terreno não tinha margem vertical; `CullMargin.Vertical` (1/3 da altura, só com interpolação).
+5. Posição sub-pixel exata ficou opcional e desligada (fazia o chão/céu tremer).
+
+Medido (giro): árvores/encosta −6 px por quadro constante, sem recuo (antes −7 ×11 e +6 de volta). Abertura e parado: 0 frestas, 0 flicker.
+Pendente: na troca de quadro ainda fica 1/3 de passo mais lento; pontas de árvore contra o céu com flicker pequeno; espinho raro no Bond; triângulo plano no canto superior esquerdo.
+
+### Rodada 2 (espinhos no Bond, giro rápido)
+- **Espinhos no Bond/objetos**: (a) o cache de deslocamento por pixel misturava pontos de profundidades diferentes no mesmo pixel → agora a chave é o ponto 3D; (b) cantos com ponto 3D de outra peça (associação errada do GTE pelo pixel) → `FixStrayDepth` devolve o canto ao pixel na profundidade da peça (mediana por peça compacta); (c) cantos planos em triângulos de personagens seguem os cantos 3D do triângulo; no cenário, ganham ponto 3D no próprio pixel; (d) peça de personagem sem pares usa a mediana das peças medidas; pares incoerentes não viram "objeto". Log: `[stretch]` com `RECOMPONE_REPROJECT_LOG=1`.
+- **Cunhos na borda ao girar rápido com a mira**: margem de desenho fora da tela 1/2 da largura no modo reprojeção (era 1/3).
+- Pendente: inimigo distante cujo canto pega a peça do cenário (estica ~35 px), quadrilátero preto no chão em alguns quadros, neve a 20 Hz, tremida leve no chão da abertura.
+
+### Rodada 3 (árvore na frente da câmera, A/D + giro, "V")
+- **"V" na abertura voltou**: a chave `TND_LEGACY_ANCHORS` fazia duas coisas; separada em `NativeGeometry.Legacy` (âncoras: desligada na reprojeção, dá o 3D) e `LegacyRaster` (cantos em pixel inteiro na metade de baixo da VRAM: mantida). E triângulos planos sem dono e sem ponto 3D no mesmo pixel (máscara da íris, 2D) ficam como o jogo desenhou.
+- **Árvore entre câmera e Bond partida/sumindo ao andar de lado girando**: a parte próxima do tronco é subdividida pelo jogo e não tem 3D; os cantos dela que caem no pixel de um ponto 3D herdam a profundidade e se movem com a câmera (com paralaxe), então o tronco fica inteiro.
+- `RECOMPONE_FRAME_DUMP=pasta,inicio,qtd,largura` (largura 1920 = resolução cheia para frestas de 1 px).
+- Pendente: frestas mínimas nos inimigos da abertura e tremida leve do chão (não apareceram nas capturas ainda), neve a 240 Hz.
+
+## Renderização desacoplada (em andamento, 2026-11-29)
+Objetivo: lógica a 20 fps intacta; o jogo redesenha cada quadro intermediário (240 Hz) com a câmera interpolada.
+Mapa do level05 (perfil `RECOMPONE_FRAME_PROFILE=1`):
+- `0x8002ACCC` prepara a fase e chama `0x8002DA2C` (um quadro: lógica → VSync → desenho).
+- Lógica: `0x8008C504`…`0x80082F68`; câmera calculada em `0x8007EE28`.
+- Desenho inteiro: **`0x8002E5C0`** (uma chamada, ~50 mil escritas, monta a OT).
+- Envio: callback do VSync (`0x80025800`, ra `0x80025B74`): PutDrawEnv(`0x801396C0`) → DrawOTag (OT alterna `0x800E619C`/`0x800EA19C`) → PutDispEnv(`0x80139728`).
+- Câmera: GsCOORDINATE2 em `0x800EA678` (matriz `coord` em `+4`, translação int32 em `0x800EA690`, `workm` em `0x800EA69C`); guinada em `0x800EA6CA` (4096 = 360°). Vista `0x80115C4C` aponta para ela (super). `TND_CAM_TEST=dx` provou que o desenho lê a câmera.
+Plano: no gancho `Dispatcher.Around` do desenho: salvar RAM/scratchpad/CPU/GTE/âncoras → desenho real → para cada intermediário restaurar, escrever câmera interpolada (slerp da matriz, lerp da translação), desenhar, enviar a OT do mesmo buffer num quadro à parte (InterpBackend.BeginSide/EndSide) → restaurar. Na publicação seguinte, os intermediários entram entre os quadros N−1 e N; apresentação mostra o mais recente (sem interpolar).
+Feito: perfil, gancho `Dispatcher.Around`, `PSMemory.SaveRam/LoadRam/…Scratchpad`, `CpuContext.CopyFrom`, `RECOMPONE_OT_LOG`, `TND_CAM_LOG`.
+Falta: estado do GTE e das âncoras (NativeGeometry Vertices/_anchors), BeginSide/EndSide no backend, modo de apresentação "replay", o RenderReplay completo.

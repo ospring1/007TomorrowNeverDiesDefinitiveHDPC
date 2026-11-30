@@ -252,7 +252,14 @@ public static class NativeGeometry
         return Same(in vertex, in older);
     }
 
-    public static readonly bool Legacy = Environment.GetEnvironmentVariable("TND_LEGACY_ANCHORS") == "1";
+    // (the reprojection needs every scenery corner's 3D point: with the legacy anchors the terrain, sky and
+    // far forest had none and were only turned with the camera, stepping back at every logic frame)
+    public static readonly bool Legacy = Environment.GetEnvironmentVariable("TND_LEGACY_ANCHORS") == "1" &&
+                                         Environment.GetEnvironmentVariable("RECOMPONE_REPROJECT") != "1";
+
+    // the stable mode's whole-pixel corners on the lower-half frames (the iris "V" and the scenery tremble):
+    // kept with the reprojection too, which only needs the 3D points the anchors above give
+    public static readonly bool LegacyRaster = Environment.GetEnvironmentVariable("TND_LEGACY_ANCHORS") == "1";
     // ---- which frame's scenery is being drawn: votes since the last flip ----
     private static readonly Dictionary<int, int> SceneryVotes = new();
     private static int _leader, _leaderVotes;

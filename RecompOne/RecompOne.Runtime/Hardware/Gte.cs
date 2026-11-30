@@ -843,6 +843,7 @@ public static class Gte
     //should rmeove?
     public static void Execute(uint cmd)
     {
+        if (Dispatch.FrameProfile.Enabled) Dispatch.FrameProfile.GteOp();
         FLAG = 0;
         var sf = (cmd & (1u << 19)) != 0 ? 12 : 0;
         var lm = (cmd & (1u << 10)) != 0;

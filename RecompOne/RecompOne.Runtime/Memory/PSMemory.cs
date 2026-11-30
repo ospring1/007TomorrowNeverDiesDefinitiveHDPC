@@ -22,6 +22,14 @@ public sealed class PSMemory : IMemory
     private CdController? _cd;
 
     public ReadOnlySpan<byte> Ram => _ram;
+
+    // whole copies of main RAM and the scratchpad (decoupled rendering draws on a copy of the game's state)
+    public int RamSize => _ram.Length;
+    public void SaveRam(byte[] into) => _ram.AsSpan().CopyTo(into);
+    public void LoadRam(byte[] from) => from.AsSpan(0, _ram.Length).CopyTo(_ram);
+    public void SaveScratchpad(byte[] into) => _scratchpad.AsSpan().CopyTo(into);
+    public void LoadScratchpad(byte[] from) => from.AsSpan(0, _scratchpad.Length).CopyTo(_scratchpad);
+    public int ScratchpadSize => _scratchpad.Length;
     internal ReadOnlyMemory<byte> RamBuffer => _ram;
 
     public bool TryWords(uint address, int count, out ReadOnlySpan<uint> words)

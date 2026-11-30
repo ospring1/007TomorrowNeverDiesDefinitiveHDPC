@@ -22,6 +22,7 @@ using RecompOne.Runtime.Dispatch;
 // before anything touches the settings, so the game's defaults are the ones written on first boot
 TomorrowNeverDies.DefaultControls.Register();
 TomorrowNeverDies.NativeAim.Register();
+TomorrowNeverDies.RenderReplay.Register();
 TomorrowNeverDies.GameTiming.Register();
 
 if (AutoUpdater.HandleRelaunch(args)) return 0;

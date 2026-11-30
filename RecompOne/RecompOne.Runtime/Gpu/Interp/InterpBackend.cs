@@ -599,6 +599,8 @@ public sealed class InterpBackend : IGpuBackend
     
     public double Delay { get; private set; } = 2.0 + DelayMargin;
     
+    private long _lastBlended;
+
     public bool Present(out bool fresh)
     {
         fresh = false;
@@ -656,7 +658,7 @@ public sealed class InterpBackend : IGpuBackend
             var current = _timeline[1];
             var span = current.Time - previous.Time;
             var weight = span > 0.0 ? (float)Math.Clamp((time - previous.Time) / span, 0.0, 1.0) : 1f;
-            if (Reproject && PresentLog && _presentLogs++ < 3000) Console.WriteLine($"[present] t={time:F2} span={span:F1} w={weight:F2} tl={_timeline.Count}");
+            if (Reproject && PresentLog && _presentLogs++ < 400000) { Console.WriteLine($"[present] t={time:F3} w={weight:F3} tl={_timeline.Count} curT={current.Time:F2} blended={InterpDiag.ScreenBlended - _lastBlended}"); _lastBlended = InterpDiag.ScreenBlended; }
             
             if (previous != _pairPrevious || current != _pairCurrent) Pair(previous, current);
             
@@ -682,6 +684,8 @@ public sealed class InterpBackend : IGpuBackend
             if (!_pairReady && !Reproject)
                 return weight > 0f || current.Uploaded ? Show(current, null, 1f, ref fresh) : Show(previous, null, 1f, ref fresh);
             
+            // (the reprojection also places the game frame itself exactly: never drawn without it)
+            if (weight >= 1f && Reproject) weight = 0.99999f;
             if (weight >= 1f) return Show(current, null, 1f, ref fresh);
             
             if (!previous.Uploaded) Replay(previous, null, 1f);

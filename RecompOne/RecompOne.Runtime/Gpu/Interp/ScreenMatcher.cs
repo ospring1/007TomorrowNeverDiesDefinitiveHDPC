@@ -386,6 +386,8 @@ internal sealed class ScreenMatcher
         // corners shared by neighbouring triangles (same position) always move alike, so no slits open
         if (_vertexFrame != _current || _vertexWeight != weight)
         {
+            if (ReprojectLog && _dN > 0) Console.WriteLine($"[shift] w={_vertexWeight:F3} rigidDx={_dSum / _dN:F2} n={_dN} new={_vertexFrame != _current}");
+            _dSum = 0; _dN = 0;
             _vertexShift.Clear();
             _vertexFrame = _current;
             _vertexWeight = weight;
@@ -395,9 +397,108 @@ internal sealed class ScreenMatcher
         if (tri.A.Native) owner = OwnerOf(in tri.A, tri.Transform);
         if (owner == 0 && tri.B.Native) owner = OwnerOf(in tri.B, tri.TransformB);
         if (owner == 0 && tri.C.Native) owner = OwnerOf(in tri.C, tri.TransformC);
-        Move(ref moved.A, tri.Transform, owner, weight);
-        Move(ref moved.B, tri.TransformB, owner, weight);
-        Move(ref moved.C, tri.TransformC, owner, weight);
+        if (moved.A.Native && moved.B.Native && moved.C.Native) FixStrayDepth(ref moved);
+        // 3D corners first; a flat corner of the same triangle moves like them (turned with the camera on its
+        // own while Bond's 3D corners stayed put, it stretched his triangles into spikes)
+        float ax = moved.A.X, ay = moved.A.Y, bx = moved.B.X, by = moved.B.Y, cx0 = moved.C.X, cy0 = moved.C.Y;
+        var sum = Vector2.Zero;
+        var natives = 0;
+        if (moved.A.Native) { Move(ref moved.A, moved.Transform, owner, weight); sum += new Vector2(moved.A.X - ax, moved.A.Y - ay); natives++; }
+        if (moved.B.Native) { Move(ref moved.B, moved.TransformB, owner, weight); sum += new Vector2(moved.B.X - bx, moved.B.Y - by); natives++; }
+        if (moved.C.Native) { Move(ref moved.C, moved.TransformC, owner, weight); sum += new Vector2(moved.C.X - cx0, moved.C.Y - cy0); natives++; }
+        var piece = owner > 0 && (InModel(owner) || IsObject(owner) || IsHeld(owner) ||
+                                  owner < _slotTurnOn.Length && _slotTurnOn[owner]);
+        bool liftA = false, liftB = false, liftC = false;
+        if (!piece && natives > 0 && _h0 > 0f)
+        {
+            // scenery: a flat corner is put on its pixel at the depth of the triangle's 3D corners and moved
+            // with the camera like them (turned only, it lacked the parallax of nearby trunks and stretched)
+            var zsum = 0f;
+            if (tri.A.Native) zsum += moved.A.Camera.Z;
+            if (tri.B.Native) zsum += moved.B.Camera.Z;
+            if (tri.C.Native) zsum += moved.C.Camera.Z;
+            var z = zsum / natives;
+            var slot3d = tri.A.Native ? moved.Transform : tri.B.Native ? moved.TransformB : moved.TransformC;
+            var serial = tri.A.Native ? tri.A.Transform : tri.B.Native ? tri.B.Transform : tri.C.Transform;
+            if (z > 16f)
+            {
+                if (!moved.A.Native) { Lift(ref moved.A); liftA = true; }
+                if (!moved.B.Native) { Lift(ref moved.B); liftB = true; }
+                if (!moved.C.Native) { Lift(ref moved.C); liftC = true; }
+            }
+
+            void Lift(ref HleVertex v)
+            {
+                var lifted = v;
+                lifted.Native = true;
+                lifted.Transform = serial;
+                lifted.Camera = new Vector3((v.X - _cx) / _h0 * z, (v.Y - _cy) / _h0 * z, z);
+                Move(ref lifted, slot3d, owner, weight);
+                v.X = lifted.X;
+                v.Y = lifted.Y;
+            }
+        }
+        if (natives == 0 && owner == 0 && index < _orderCount && _h0 > 0f)
+        {
+            // a triangle with no 3D corner at all: at the depth of what is drawn next to it, moved with the
+            // camera (turned only, a near trunk lost its parallax and came apart from its 3D half)
+            // its corners on 3D points' pixels give its depth (the near half of a trunk the game split, next to
+            // its 3D half); otherwise what is drawn next to it
+            float pa = PixelDepth(moved.A), pb = PixelDepth(moved.B), pc = PixelDepth(moved.C);
+            var hits = (pa > 0f ? 1 : 0) + (pb > 0f ? 1 : 0) + (pc > 0f ? 1 : 0);
+            // nothing ties it to a 3D point (the opening's iris mask, 2D overlays): drawn as the game drew it
+            // (moved, the mask's triangles parted into the "V" slits)
+            var z = hits > 0 ? (pa + pb + pc) / hits : 0f;
+            if (z > 16f)
+            {
+                AtDepth(ref moved.A, z);
+                AtDepth(ref moved.B, z);
+                AtDepth(ref moved.C, z);
+            }
+            liftA = liftB = liftC = true;
+
+            void AtDepth(ref HleVertex v, float depth)
+            {
+                var key = (BitConverter.SingleToInt32Bits(v.X), BitConverter.SingleToInt32Bits(v.Y), -1);
+                if (!_vertexShift.TryGetValue(key, out var sh))
+                {
+                    var lifted = v;
+                    lifted.Native = true;
+                    lifted.Transform = 0;
+                    lifted.Camera = new Vector3((v.X - _cx) / _h0 * depth, (v.Y - _cy) / _h0 * depth, depth);
+                    sh = ShiftOf(lifted, 0, 0, weight);
+                    _vertexShift[key] = sh;
+                }
+                v.X += sh.X;
+                v.Y += sh.Y;
+            }
+        }
+        if (!piece) natives = 0; // (flat corners left: their own path)
+        var follow = natives > 0 ? sum / natives : Vector2.Zero;
+        if (!moved.A.Native && !liftA) { if (natives > 0) { moved.A.X += follow.X; moved.A.Y += follow.Y; } else Move(ref moved.A, moved.Transform, owner, weight); }
+        if (!moved.B.Native && !liftB) { if (natives > 0) { moved.B.X += follow.X; moved.B.Y += follow.Y; } else Move(ref moved.B, moved.TransformB, owner, weight); }
+        if (!moved.C.Native && !liftC) { if (natives > 0) { moved.C.X += follow.X; moved.C.Y += follow.Y; } else Move(ref moved.C, moved.TransformC, owner, weight); }
+        if (ReprojectLog && _stretchLogs < 400)
+        {
+            static float Longest(in HleVertex a, in HleVertex b, in HleVertex c) => MathF.Max(MathF.Max(
+                MathF.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y)),
+                MathF.Sqrt((b.X - c.X) * (b.X - c.X) + (b.Y - c.Y) * (b.Y - c.Y))),
+                MathF.Sqrt((c.X - a.X) * (c.X - a.X) + (c.Y - a.Y) * (c.Y - a.Y)));
+            var before = Longest(tri.A, tri.B, tri.C);
+            var after = Longest(moved.A, moved.B, moved.C);
+            if (after > before * 3f && after - before > 20f)
+            {
+                _stretchLogs++;
+                string Corner(in HleVertex o, in HleVertex m, int s)
+                {
+                    if (o.Native && s <= 0) _slotOfSerial.TryGetValue(o.Transform, out s);
+                    var cls = !o.Native ? $"flat(owner {owner})" : FixedSlot(s) ? "fixed" : IsHeld(s) ? "held" :
+                        s > 0 && s < _slotTurnOn.Length && _slotTurnOn[s] ? "turned" : IsObject(s) ? "object" : IsSky(s) ? "sky" : "rigid";
+                    return $"[{cls} s={s} model={(InModel(s) ? Root(s) : -1)} cam=({o.Camera.X:F0},{o.Camera.Y:F0},{o.Camera.Z:F0}) d=({m.X - o.X:F1},{m.Y - o.Y:F1})]";
+                }
+                Console.WriteLine($"[stretch] w={weight:F2} {before:F0}->{after:F0} {Corner(tri.A, moved.A, tri.Transform)} {Corner(tri.B, moved.B, tri.TransformB)} {Corner(tri.C, moved.C, tri.TransformC)}");
+            }
+        }
         InterpDiag.WorldTris++;
         return true;
     }
@@ -409,16 +510,184 @@ internal sealed class ScreenMatcher
     {
         if (_current == _loggedFrame) return;
         _loggedFrame = _current;
-        var reason = _cut ? "cut" : previous != _previous ? "prevmismatch" : !_worldReady ? "noworld" : "ok";
-        Console.WriteLine($"[reproj] {reason} camNow={(_current != null ? CameraOf(_current) : -9)} camPrev={(_previous != null ? CameraOf(_previous) : -9)} motion=({_sceneryMotion.X:F0},{_sceneryMotion.Y:F0},{_sceneryMotion.Z:F0}) camMove={Vector3.Distance(_wPosNow, _wPosPrev):F1} tNow={_wtNow} tPrev={_wtPrev}");
+        if (_exactOk + _exactBad > 0) Console.WriteLine($"[exact] ok={_exactOk} bad={_exactBad} target={_current?.TargetY}");
+        _exactOk = _exactBad = 0;
+        if (_anchorOk + _anchorNoPair + _anchorFar > 0) Console.WriteLine($"[anchor] ok={_anchorOk} avg={_anchorSum / Math.Max(1, _anchorOk):F1} nopair={_anchorNoPair} far={_anchorFar}");
+        _anchorOk = _anchorNoPair = _anchorFar = 0; _anchorSum = 0;
+        if (_spp > 0) Console.WriteLine($"[scale] x={_sxp / _spp:F3} y={_syp / Math.Max(_sqq, 1e-9):F3} h0={_h0} cx={_cx} cy={_cy}");
+        _sxp = _spp = _syp = _sqq = 0;
+        var reason = _cut ? "cut" : previous != _previous ? "prevmismatch" : !_rigid.Valid ? "norigid" : "ok";
+        Console.WriteLine($"[reproj] {reason} paired={Paired}/{Candidates} rigidPairs={_rigid.Count} camNow={(_current != null ? CameraOf(_current) : -9)} camPrev={(_previous != null ? CameraOf(_previous) : -9)} motion=({_sceneryMotion.X:F0},{_sceneryMotion.Y:F0},{_sceneryMotion.Z:F0}) camMove={Vector3.Distance(_wPosNow, _wPosPrev):F1} tNow={_wtNow} tPrev={_wtPrev}");
     }
 
-    private readonly Dictionary<(int, int), Vector2> _vertexShift = new();
+    private readonly Dictionary<(int, int, int), Vector2> _vertexShift = new();
     private FrameGraph? _vertexFrame;
     private float _vertexWeight = float.NaN;
     private const float MaxShift = 3000f;
     // RECOMPONE_REPROJECT_MODE (diagnostics): 0 full, 1 scenery without the world shift, 2 camera turn only
     private static readonly int ReprojectMode = int.TryParse(Environment.GetEnvironmentVariable("RECOMPONE_REPROJECT_MODE"), out var rm) ? rm : 0;
+
+    // a small triangle (on screen) whose corner lies far deeper or nearer than the other two got another
+    // point's 3D position (a far tree's point on the same pixel as Bond's hand): reprojected by that depth it
+    // shot out as a spike. The corner is put back on its own pixel at the depth of the other two.
+    // each compact piece's (a limb, a crate: its corners within 20% of one depth) median corner depth this frame
+    private float[] _slotZ = [];
+    private readonly Dictionary<(int, int), float> _pixelZ = new();
+
+    // depth of a flat corner from a 3D point drawn on (or next to) the same pixel
+    private float PixelDepth(in HleVertex v)
+    {
+        int x = (int)MathF.Round(v.X), y = (int)MathF.Round(v.Y);
+        var best = 0f;
+        for (var dy = -1; dy <= 1; dy++)
+        for (var dx = -1; dx <= 1; dx++)
+            if (_pixelZ.TryGetValue((x + dx, y + dy), out var z) && (best == 0f || z < best)) best = z;
+        return best;
+    }
+
+    private float[] _orderZ = [];
+    private int _orderCount;
+
+    // the median depth of the 3D triangles drawn nearest (in order) to triangle i; 0 if none close
+    private float DepthByOrder(int i)
+    {
+        Span<float> found = stackalloc float[8];
+        var n = 0;
+        for (var k = 1; k <= 24 && n < 8; k++)
+        {
+            if (i - k >= 0 && _orderZ[i - k] > 1f) found[n++] = _orderZ[i - k];
+            if (n < 8 && i + k < _orderCount && _orderZ[i + k] > 1f) found[n++] = _orderZ[i + k];
+        }
+        if (n < 2) return 0f;
+        var f = found[..n];
+        f.Sort();
+        return f[n / 2];
+    }
+    private readonly List<float>[] _slotZs = new List<float>[0];
+    private List<float>?[] _zLists = [];
+
+    private void SlotDepths(ReadOnlySpan<TriRecord> now, int slots)
+    {
+        if (_slotZ.Length < slots) _slotZ = new float[slots];
+        Array.Clear(_slotZ, 0, slots);
+        if (_zLists.Length < slots) Array.Resize(ref _zLists, slots);
+        for (var s = 0; s < slots; s++) _zLists[s]?.Clear();
+        // depth by drawing order: the console draws back to front (sorted by depth), so a flat triangle (no 3D
+        // point: near polygons the game splits itself) lies about as deep as the 3D triangles drawn next to it
+        if (_orderZ.Length < now.Length) _orderZ = new float[Math.Max(now.Length, 256)];
+        for (var i = 0; i < now.Length; i++)
+        {
+            ref readonly var t = ref now[i];
+            Add(t.A, t.Transform);
+            Add(t.B, t.TransformB);
+            Add(t.C, t.TransformC);
+            _orderZ[i] = t.A.Native && t.B.Native && t.C.Native && t.A.Camera.Z > 1f && t.B.Camera.Z > 1f && t.C.Camera.Z > 1f
+                ? MathF.Max(MathF.Min(t.A.Camera.Z, t.B.Camera.Z), MathF.Min(MathF.Max(t.A.Camera.Z, t.B.Camera.Z), t.C.Camera.Z))
+                : 0f;
+        }
+        _orderCount = now.Length;
+        // 3D points by pixel (the nearest one on each): flat corners on the same pixel share their depth
+        _pixelZ.Clear();
+        foreach (ref readonly var t in now)
+        {
+            PixelPoint(t.A); PixelPoint(t.B); PixelPoint(t.C);
+        }
+
+        void PixelPoint(in HleVertex v)
+        {
+            if (!v.Native || !(v.Camera.Z > 1f)) return;
+            var k = ((int)MathF.Round(v.X), (int)MathF.Round(v.Y));
+            if (!_pixelZ.TryGetValue(k, out var z) || v.Camera.Z < z) _pixelZ[k] = v.Camera.Z;
+        }
+        for (var s = 1; s < slots; s++)
+        {
+            if (_zLists[s] is not { Count: >= 6 } l) continue;
+            l.Sort();
+            var med = l[l.Count / 2];
+            var lo = l[l.Count / 10];
+            var hi = l[l.Count * 9 / 10];
+            if (hi - lo <= 0.2f * med) _slotZ[s] = med;
+        }
+
+        void Add(in HleVertex v, int s)
+        {
+            if (!v.Native || !(v.Camera.Z > 1f)) return;
+            if (s <= 0) _slotOfSerial.TryGetValue(v.Transform, out s);
+            if (s <= 0 || s >= slots) return;
+            (_zLists[s] ??= []).Add(v.Camera.Z);
+        }
+    }
+
+    private void FixStrayDepth(ref TriRecord t)
+    {
+        // a corner of a compact piece far off that piece's depth: back on its pixel at the piece's depth
+        FixPiece(ref t.A, t.Transform);
+        FixPiece(ref t.B, t.TransformB);
+        FixPiece(ref t.C, t.TransformC);
+        float za = t.A.Camera.Z, zb = t.B.Camera.Z, zc = t.C.Camera.Z;
+        if (!(za > 1f && zb > 1f && zc > 1f) || !(_h0 > 0f)) return;
+        var size = MathF.Max(MathF.Max(MathF.Abs(t.A.X - t.B.X), MathF.Abs(t.B.X - t.C.X)), MathF.Abs(t.C.X - t.A.X)) +
+                   MathF.Max(MathF.Max(MathF.Abs(t.A.Y - t.B.Y), MathF.Abs(t.B.Y - t.C.Y)), MathF.Abs(t.C.Y - t.A.Y));
+        if (size > 60f) return;
+        int sa = SlotOf(t.A, t.Transform), sb = SlotOf(t.B, t.TransformB), sc = SlotOf(t.C, t.TransformC);
+        // the piece most corners belong to, and the depth of its corners that agree
+        var major = sa == sb || sa == sc ? sa : sb == sc ? sb : 0;
+        if (major <= 0)
+        {
+            // three pieces: the two corners that agree in depth
+            if (MathF.Abs(za - zb) <= 0.1f * MathF.Max(za, zb)) major = sa;
+            else if (MathF.Abs(zb - zc) <= 0.1f * MathF.Max(zb, zc)) major = sb;
+            else if (MathF.Abs(za - zc) <= 0.1f * MathF.Max(za, zc)) major = sa;
+            else return;
+        }
+        Span<float> zs = stackalloc float[3];
+        var n = 0;
+        if (sa == major) zs[n++] = za;
+        if (sb == major) zs[n++] = zb;
+        if (sc == major) zs[n++] = zc;
+        float z;
+        if (n == 3)
+        {
+            // the median: the corner off the other two is the stray one
+            z = MathF.Max(MathF.Min(za, zb), MathF.Min(MathF.Max(za, zb), zc));
+        }
+        else if (n == 2)
+        {
+            if (MathF.Abs(zs[0] - zs[1]) > 0.12f * MathF.Max(zs[0], zs[1])) return;
+            z = (zs[0] + zs[1]) * 0.5f;
+        }
+        else return;
+        Fix(ref t.A, ref t.Transform, sa);
+        Fix(ref t.B, ref t.TransformB, sb);
+        Fix(ref t.C, ref t.TransformC, sc);
+
+        void Fix(ref HleVertex v, ref int slotField, int s)
+        {
+            if (s == major && MathF.Abs(v.Camera.Z - z) <= 0.25f * z) return;
+            if (s != major && MathF.Abs(v.Camera.Z - z) <= 0.25f * z && s > 0) return; // another piece, same place
+            v.Camera = new Vector3((v.X - _cx) / _h0 * z, (v.Y - _cy) / _h0 * z, z);
+            slotField = major;
+            _strayFixed++;
+        }
+
+        int SlotOf(in HleVertex v, int s)
+        {
+            if (s <= 0) _slotOfSerial.TryGetValue(v.Transform, out s);
+            return s;
+        }
+
+        void FixPiece(ref HleVertex v, int s)
+        {
+            if (s <= 0) _slotOfSerial.TryGetValue(v.Transform, out s);
+            if (s <= 0 || s >= _slotZ.Length || !(_slotZ[s] > 1f)) return;
+            var pz = _slotZ[s];
+            if (MathF.Abs(v.Camera.Z - pz) <= 0.25f * pz) return;
+            v.Camera = new Vector3((v.X - _cx) / _h0 * pz, (v.Y - _cy) / _h0 * pz, pz);
+            _strayFixed++;
+        }
+    }
+
+    private long _strayFixed;
 
     private int OwnerOf(in HleVertex v, int slot)
     {
@@ -428,7 +697,12 @@ internal sealed class ScreenMatcher
 
     private void Move(ref HleVertex v, int slot, int owner, float weight)
     {
-        var key = (BitConverter.SingleToInt32Bits(v.X), BitConverter.SingleToInt32Bits(v.Y));
+        // shared by the corners that are the same point: a 3D corner by its 3D point (two points of different
+        // depth on the same pixel - Bond's hand over a tree - move differently: one moved like the other made
+        // spikes), a flat corner by its pixel and its object
+        var key = v.Native && v.Camera.Z > 1f
+            ? (BitConverter.SingleToInt32Bits(v.Camera.X), BitConverter.SingleToInt32Bits(v.Camera.Y), BitConverter.SingleToInt32Bits(v.Camera.Z))
+            : (BitConverter.SingleToInt32Bits(v.X), BitConverter.SingleToInt32Bits(v.Y), -1 - owner);
         if (!_vertexShift.TryGetValue(key, out var shift))
         {
             shift = ShiftOf(v, slot, owner, weight);
@@ -436,7 +710,23 @@ internal sealed class ScreenMatcher
         }
         v.X += shift.X;
         v.Y += shift.Y;
+        if (ClassVis)
+        {
+            var s = slot;
+            if (v.Native && s <= 0) _slotOfSerial.TryGetValue(v.Transform, out s);
+            if (!v.Native) s = owner;
+            (v.R, v.G, v.B) = !v.Native && owner <= 0 ? ((byte)255, (byte)0, (byte)255)
+                : FixedSlot(s) ? ((byte)255, (byte)255, (byte)255)
+                : IsHeld(s) ? ((byte)255, (byte)255, (byte)0)
+                : IsObject(s) ? ((byte)255, (byte)30, (byte)30)
+                : s > 0 && s < _slotTurnOn.Length && _slotTurnOn[s] ? ((byte)0, (byte)255, (byte)255)
+                : IsSky(s) ? ((byte)40, (byte)80, (byte)255)
+                : ((byte)30, (byte)255, (byte)30);
+        }
     }
+
+    // RECOMPONE_REPROJECT_CLASSVIS=1 (diagnostics): corners tinted by how they are moved
+    private static readonly bool ClassVis = Environment.GetEnvironmentVariable("RECOMPONE_REPROJECT_CLASSVIS") == "1";
 
     // a corner's displacement: scenery reprojected through the in-between camera; an object's piece by its
     // centre's path relative to the camera; flat corners and anything that cannot be reprojected follow the
@@ -448,13 +738,42 @@ internal sealed class ScreenMatcher
         {
             if (slot <= 0) _slotOfSerial.TryGetValue(v.Transform, out slot);
             if (FixedSlot(slot) || IsHeld(slot)) return Vector2.Zero;
+            if (slot > 0 && slot < _slotTurnOn.Length && _slotTurnOn[slot])
+            {
+                var tr = _current!.Transforms[slot - 1];
+                var o = new Vector3(tr.TX, tr.TY, tr.TZ);
+                var cc = v.Camera;
+                var aw = Vector3.Transform(cc - o, Quaternion.Slerp(_slotTurn[slot], Quaternion.Identity, weight)) + o;
+                if (aw.Z < cc.Z * 0.5f) aw.Z = cc.Z * 0.5f;
+                if (aw.Z > 16f && cc.Z > 1f)
+                {
+                    var dd = new Vector2(_h0 * (aw.X / aw.Z - cc.X / cc.Z), _h0 * (aw.Y / aw.Z - cc.Y / cc.Z));
+                    if (dd.Length() <= MaxShift && float.IsFinite(dd.X)) return dd;
+                }
+            }
             // a piece moving on its own (character, object): along its own pose, as one piece
-            if (IsObject(slot) && ObjectShift(slot, weight, out var piece)) return piece;
+            if (IsObject(slot) && _slotMeasured[slot] && ObjectShift(slot, weight, out var piece)) return piece;
             var c = v.Camera;
             Vector3 at;
             if (IsObject(slot)) at = c - _slotDisp[slot] * (1f - weight);
-            else if (IsSky(slot)) at = _rigid.DirectionAtWeight(c, weight);
-            else at = _rigid.AtWeight(c, weight);
+            else
+            {
+                var sky = IsSky(slot);
+                at = sky ? _rigid.DirectionAtWeight(c, weight) : _rigid.AtWeight(c, weight);
+                // anchored: the measured camera motion never matches the game's exactly (the view stepped
+                // back at every logic frame: "pulled and returned"); the corner's own position last frame
+                // (through its piece's partner transform) corrects the path so it starts exactly there
+                if (!Anchored || weight >= 1f) { }
+                else if (!PreviousCamera(slot, c, out var was)) _anchorNoPair++;
+                else
+                {
+                    var start = sky ? _rigid.DirectionAtWeight(c, 0f) : _rigid.AtWeight(c, 0f);
+                    if (sky && start.Length() > 1f) was *= start.Length() / MathF.Max(was.Length(), 1f);
+                    var fix = was - start;
+                    if (fix.Length() <= MathF.Max(120f, start.Z * 0.08f)) { at += fix * (1f - weight); _anchorOk++; _anchorSum += fix.Length(); }
+                    else _anchorFar++;
+                }
+            }
             // a corner that would come up to the camera (half its depth or closer): turned only
             // a corner coming up to (or behind) the camera keeps at least half its depth: continuous, so
             // neighbouring corners never part (switching to a turn-only move for some of them tore the ground)
@@ -462,6 +781,20 @@ internal sealed class ScreenMatcher
             if (at.Z > 16f && c.Z > 1f)
             {
                 var d = new Vector2(_h0 * (at.X / at.Z - c.X / c.Z), _h0 * (at.Y / at.Z - c.Y / c.Z));
+                // the console draws corners at whole pixels (each frame rounded its own way: the scene stepped
+                // by up to half a pixel every game frame); where the exact projection is known, the corner is
+                // placed exactly instead
+                var exactX = _cx + _h0 * c.X / c.Z;
+                { var px = _h0 * c.X / c.Z; var py = _h0 * c.Y / c.Z; _sxp += (x - _cx) * px; _spp += px * px; _syp += (y - _cy) * py; _sqq += py * py; }
+                var exactY = _cy + _h0 * c.Y / c.Z;
+                if (ExactPlacement && MathF.Abs(exactX - x) <= 1.5f && MathF.Abs(exactY - y) <= 1.5f)
+                {
+                    d += new Vector2(exactX - x, exactY - y);
+                    _exactOk++;
+                }
+                else _exactBad++;
+                if (_exactBad == 1 && ReprojectLog) Console.WriteLine($"[exact] off x={x} exact={exactX} y={y} exactY={exactY} cx={_cx} cy={_cy}");
+                if (!IsObject(slot) && !IsSky(slot) && d.Length() <= MaxShift) { _dSum += d.X; _dN++; }
                 if (d.Length() <= MaxShift && float.IsFinite(d.X)) return d;
             }
         }
@@ -502,9 +835,128 @@ internal sealed class ScreenMatcher
 
     private bool[] _slotHeld = [];
 
+    private int _stretchLogs;
+    private int _exactOk, _exactBad, _anchorOk, _anchorNoPair, _anchorFar;
+    private float _anchorSum;
+    private double _sxp, _spp, _syp, _sqq, _dSum;
+    private int _dN;
+
+    // RECOMPONE_REPROJECT_EXACT=1: corners placed at their exact (sub-pixel) projection (experimental; off)
+    // RECOMPONE_REPROJECT_ANCHOR=0 turns the per-corner anchoring of the scenery path off
+    private static readonly bool Anchored = Environment.GetEnvironmentVariable("RECOMPONE_REPROJECT_ANCHOR") != "0";
+    private static readonly bool ExactPlacement = Environment.GetEnvironmentVariable("RECOMPONE_REPROJECT_EXACT") == "1";
+
     private bool IsHeld(int slot) => slot > 0 && slot < _slotHeld.Length && _slotHeld[slot];
 
     private bool IsSky(int slot) => slot > 0 && slot < _slotSky.Length && _slotSky[slot];
+
+    // pieces held by the camera and only turned with it (the sky dome): their own translation is the same in
+    // both frames, so last frame's camera-space point is the current one turned about that translation by the
+    // exact rotation between the two game transforms (prev = Q (c - T) + T)
+    // RECOMPONE_REPROJECT_FITCAM=1: the camera motion fitted from the pairs only (no game transforms)
+    private static readonly bool ExactCamera = Environment.GetEnvironmentVariable("RECOMPONE_REPROJECT_FITCAM") != "1";
+
+    // the scenery is drawn with the camera's own rotation: a scenery piece and its partner last frame give the
+    // camera motion exactly (R = Rn Rp^T, t = Tn - R Tp), one motion for all of them (no slits between pieces);
+    // kept only when it explains the pairs about as well as the fit
+    private void UseGameCamera(FrameGraph current, ReadOnlySpan<TriRecord> now, ReadOnlySpan<TriRecord> before)
+    {
+        var best = -1;
+        var most = 0;
+        for (var slot = 1; slot < _slotTris.Length && slot <= current.Transforms.Count; slot++)
+        {
+            if (_slotTris[slot] is not { Count: > 0 } list || slot >= _slotPartner.Length || _slotPartner[slot] <= 0) continue;
+            if (!ScreenView.IsScenery(current.Transforms[slot - 1].Serial)) continue;
+            if (list.Count > most) { most = list.Count; best = slot; }
+        }
+        if (best < 0)
+        {
+            if (ReprojectLog) Console.WriteLine("[gamecam] no scenery piece with a partner");
+            return;
+        }
+        var tn = current.Transforms[best - 1];
+        var tp = _previous!.Transforms[_slotPartner[best] - 1];
+        if (!TurnBetween(tn, tp, out var q)) return;
+        var rot = Quaternion.Conjugate(q);
+        var trans = new Vector3(tn.TX, tn.TY, tn.TZ) - Vector3.Transform(new Vector3(tp.TX, tp.TY, tp.TZ), rot);
+        int fitOk = 0, gameOk = 0;
+        for (var i = 0; i < now.Length; i++)
+        {
+            var s = _source[i];
+            if (s < 0) continue;
+            for (var k = 0; k < 3; k++)
+            {
+                var a = k == 0 ? now[i].A : k == 1 ? now[i].B : now[i].C;
+                var b = k == 0 ? before[s].A : k == 1 ? before[s].B : before[s].C;
+                if (!a.Native || !b.Native || a.Camera.Z < 1f || b.Camera.Z < 1f) continue;
+                var tol = MathF.Max(6f, a.Camera.Z * 0.015f);
+                if (_rigid.Valid && _rigid.Explains(b.Camera, a.Camera)) fitOk++;
+                if (Vector3.Distance(Vector3.Transform(b.Camera, rot) + trans, a.Camera) <= tol) gameOk++;
+            }
+        }
+        if (ReprojectLog) Console.WriteLine($"[gamecam] slot={best} fitOk={fitOk} gameOk={gameOk}");
+        if (gameOk < 12 || gameOk * 10 < fitOk * 9) return;
+        _rigid.SetExact(rot, trans);
+    }
+
+    private bool[] _slotMeasured = [];
+
+    private bool InModel(int slot) => _model.Length > slot && _modelParts.Length > Root(slot) && _modelParts[Root(slot)] >= 2;
+
+    private Quaternion[] _slotTurn = [];
+    private bool[] _slotTurnOn = [];
+
+    private bool CameraTurned(int slot, out Quaternion q)
+    {
+        q = Quaternion.Identity;
+        if (slot <= 0 || slot >= _slotPartner.Length || _slotPartner[slot] <= 0) return false;
+        var t = _current!.Transforms[slot - 1];
+        var p = _previous!.Transforms[_slotPartner[slot] - 1];
+        if (MathF.Abs(t.TX - p.TX) > 4 || MathF.Abs(t.TY - p.TY) > 4 || MathF.Abs(t.TZ - p.TZ) > 4) return false;
+        return TurnBetween(t, p, out q);
+    }
+
+    // Q = Rp * Rn^T: turns a current camera-space offset into last frame's
+    private static bool TurnBetween(in TransformRecord t, in TransformRecord p, out Quaternion q)
+    {
+        q = Quaternion.Identity;
+        var rn = Rows(t);
+        var rp = Rows(p);
+        if (rn == null || rp == null) return false;
+        // Q = Rp * Rn^T (column-vector form); System.Numerics uses row vectors: its matrix is Q^T
+        var qm = new Matrix4x4();
+        for (var i = 0; i < 3; i++)
+        for (var j = 0; j < 3; j++)
+        {
+            var v = rp[i, 0] * rn[j, 0] + rp[i, 1] * rn[j, 1] + rp[i, 2] * rn[j, 2];
+            SetM(ref qm, j, i, v);
+        }
+        qm.M44 = 1f;
+        q = Quaternion.Normalize(Quaternion.CreateFromRotationMatrix(qm));
+        return float.IsFinite(q.W);
+
+        static float[,]? Rows(in TransformRecord r)
+        {
+            var m = new float[3, 3] { { r.R0, r.R1, r.R2 }, { r.R3, r.R4, r.R5 }, { r.R6, r.R7, r.R8 } };
+            for (var i = 0; i < 3; i++)
+            {
+                var len = MathF.Sqrt(m[i, 0] * m[i, 0] + m[i, 1] * m[i, 1] + m[i, 2] * m[i, 2]);
+                if (len < 1f) return null;
+                for (var j = 0; j < 3; j++) m[i, j] /= len;
+            }
+            return m;
+        }
+
+        static void SetM(ref Matrix4x4 m, int r, int c, float v)
+        {
+            switch (r * 3 + c)
+            {
+                case 0: m.M11 = v; break; case 1: m.M12 = v; break; case 2: m.M13 = v; break;
+                case 3: m.M21 = v; break; case 4: m.M22 = v; break; case 5: m.M23 = v; break;
+                case 6: m.M31 = v; break; case 7: m.M32 = v; break; case 8: m.M33 = v; break;
+            }
+        }
+    }
 
     private bool IsObject(int slot) => slot > 0 && slot < _slotObject.Length && _slotObject[slot];
 
@@ -521,8 +973,12 @@ internal sealed class ScreenMatcher
         Array.Clear(_slotObject, 0, slots);
         if (_slotSky.Length < slots) _slotSky = new bool[slots];
         Array.Clear(_slotSky, 0, slots);
+        if (_slotTurn.Length < slots) { _slotTurn = new Quaternion[slots]; _slotTurnOn = new bool[slots]; }
+        Array.Clear(_slotTurnOn, 0, slots);
         if (_slotHeld.Length < slots) _slotHeld = new bool[slots];
         Array.Clear(_slotHeld, 0, slots);
+        if (_slotMeasured.Length < slots) _slotMeasured = new bool[slots];
+        Array.Clear(_slotMeasured, 0, slots);
         if (current.Transforms.Count > 0)
         {
             var t = current.Transforms[0];
@@ -531,6 +987,7 @@ internal sealed class ScreenMatcher
             _cy = t.OFY / 65536f % 240f + (current.HasTarget ? current.TargetY : 0);
         }
         if (!(_wH > 0f)) return;
+        SlotDepths(now, slots);
         for (var i = 0; i < now.Length; i++)
         {
             var s = _source[i];
@@ -543,15 +1000,43 @@ internal sealed class ScreenMatcher
         foreach (var t in current.Transforms)
             if (ScreenView.IsScenery(t.Serial)) _sceneryRotations.Add(RotationKey(t));
         _rigid.Solve();
+        if (ExactCamera) UseGameCamera(current, now, before);
         if (!_rigid.Valid) return;
+        if (ReprojectLog)
+        {
+            // how far, on screen, the measured motion is from the pairs it was fitted on
+            double trueDx = 0, fitDx = 0, scrDx = 0; var nIn = 0;
+            for (var i = 0; i < now.Length; i++)
+            {
+                var s = _source[i];
+                if (s < 0) continue;
+                for (var k = 0; k < 3; k++)
+                {
+                    var a = k == 0 ? now[i].A : k == 1 ? now[i].B : now[i].C;
+                    var b = k == 0 ? before[s].A : k == 1 ? before[s].B : before[s].C;
+                    if (!a.Native || !b.Native || a.Camera.Z < 1f || b.Camera.Z < 1f || !_rigid.Explains(b.Camera, a.Camera)) continue;
+                    var p0 = _rigid.AtWeight(a.Camera, 0f);
+                    trueDx += _h0 * (a.Camera.X / a.Camera.Z - b.Camera.X / b.Camera.Z);
+                    fitDx += _h0 * (a.Camera.X / a.Camera.Z - p0.X / p0.Z);
+                    scrDx += a.X - b.X;
+                    nIn++;
+                }
+            }
+            if (nIn > 0) Console.WriteLine($"[fitcheck] n={nIn} trueDx={trueDx / nIn:F2} fitDx={fitDx / nIn:F2} screenDx={scrDx / nIn:F2}");
+        }
 
         // pieces the camera motion does not explain move on their own (characters, moving objects): their
         // median camera-space displacement
         for (var slot = 1; slot < slots && slot < _slotTris.Length; slot++)
         {
             if (_slotTris[slot] is not { Count: > 0 } list) continue;
+            if (ReprojectLog && current.Transforms[slot - 1].TX == 0 && current.Transforms[slot - 1].TZ == 0)
+                Console.WriteLine($"[skyslot] slot={slot} tris={list.Count} sourced={list.Count(i => _source[i] >= 0)} partner={(slot < _slotPartner.Length ? _slotPartner[slot] : -1)} fixed={FixedSlot(slot)} cy={_cy}");
             _dx.Clear(); _dy.Clear(); _dz.Clear();
-            int fit = 0, all = 0, turnOnly = 0, still = 0;
+            int fit = 0, all = 0, turnOnly = 0, still = 0, turned = 0;
+            _slotDisp[slot] = Vector3.Zero;
+            var hasTurn = CameraTurned(slot, out var turnQ);
+            var turnT = new Vector3(current.Transforms[slot - 1].TX, current.Transforms[slot - 1].TY, current.Transforms[slot - 1].TZ);
             foreach (var i in list)
             {
                 var s = _source[i];
@@ -560,7 +1045,21 @@ internal sealed class ScreenMatcher
                 Measure(now[i].B, before[s].B);
                 Measure(now[i].C, before[s].C);
             }
+            // held by the camera and turned with it, known from the game's own transforms (the sky dome; its
+            // triangles are often not paired at all): exact, whatever the pairs say, unless they contradict it
+            if (hasTurn && !InModel(slot) && !IsSceneryRotation(current.Transforms[slot - 1]) && (all < 3 || turned * 2 >= turnOnly && turned >= fit))
+            { _slotTurnOn[slot] = true; _slotTurn[slot] = turnQ; continue; }
             if (all < 3) continue;
+            _slotMeasured[slot] = true;
+            // its own motion, kept whatever it is classified as (a character's piece the camera happened to
+            // explain becomes an object again with the rest of the character, and needs it)
+            _dx.Sort(); _dy.Sort(); _dz.Sort();
+            _slotDisp[slot] = new Vector3(_dx[_dx.Count / 2], _dy[_dy.Count / 2], _dz[_dz.Count / 2]);
+            if (ReprojectLog && _dz.Count > 0)
+            {
+                var zs = list.Count > 0 ? now[list[0]].A.Camera.Z : 0f;
+                if (zs > 6000f) Console.WriteLine($"[far] slot={slot} z={zs:F0} all={all} fit={fit} turn={turnOnly} turned={turned}/{hasTurn} still={still} d0=({_dx[0]:F0},{_dy[0]:F0},{_dz[0]:F0}) cy={_cy} T={current.Transforms[slot - 1].TX},{current.Transforms[slot - 1].TY},{current.Transforms[slot - 1].TZ}");
+            }
             // held by the camera (unchanged relative to it while the camera moves: a cloud layer, the player's
             // weapon): stays where it was drawn
             if (still * 2 > all && !(_rigid.Rotation.W > 0.99999f && _rigid.Translation.Length() < 2f)) { _slotHeld[slot] = true; continue; }
@@ -569,9 +1068,25 @@ internal sealed class ScreenMatcher
             // scenery: drawn with the scenery camera's own rotation (terrain pieces, rocks, static props) and
             // moving like the scenery; anything else (characters, also when facing the camera's way) is an object
             if (IsSceneryRotation(current.Transforms[slot - 1])) continue;
-            _dx.Sort(); _dy.Sort(); _dz.Sort();
+            // far away, the turn alone explains it as well as the full motion: the sky (rotation only)
+            if (turnOnly * 2 > all) { _slotSky[slot] = true; continue; }
+            // not moving on its own: the camera's motion explains most of it (a static prop with its own
+            // rotation, a tree): moved with the scenery, never flipping to an object from one frame to the next
+            if (fit * 2 > all) continue;
+            // moving on its own: its pairs agree on one motion; scattered pairs (repetitive geometry matched to
+            // the wrong neighbours) say nothing, and the piece stays with the camera
+            // (the lists are sorted per axis: each axis is checked on its own)
+            var md = _slotDisp[slot];
+            int ax = 0, ay = 0, az = 0;
+            for (var k = 0; k < _dx.Count; k++)
+            {
+                if (MathF.Abs(_dx[k] - md.X) <= 15f) ax++;
+                if (MathF.Abs(_dy[k] - md.Y) <= 15f) ay++;
+                if (MathF.Abs(_dz[k] - md.Z) <= 15f) az++;
+            }
+            var agree = Math.Min(ax, Math.Min(ay, az));
+            if (agree * 2 < _dx.Count) { _slotMeasured[slot] = false; continue; }
             _slotObject[slot] = true;
-            _slotDisp[slot] = new Vector3(_dx[_dx.Count / 2], _dy[_dy.Count / 2], _dz[_dz.Count / 2]);
 
             void Measure(in HleVertex n, in HleVertex p)
             {
@@ -579,7 +1094,8 @@ internal sealed class ScreenMatcher
                 all++;
                 if (Vector3.Distance(p.Camera, n.Camera) <= MathF.Max(2f, n.Camera.Z * 0.002f)) still++;
                 if (_rigid.Explains(p.Camera, n.Camera)) fit++;
-                else if (_rigid.ExplainsTurn(p.Camera, n.Camera)) turnOnly++;
+                if (_rigid.ExplainsTurn(p.Camera, n.Camera)) turnOnly++;
+                if (hasTurn && Vector3.Distance(Vector3.Transform(n.Camera - turnT, turnQ) + turnT, p.Camera) <= MathF.Max(6f, n.Camera.Z * 0.01f)) turned++;
                 var d = n.Camera - p.Camera;
                 _dx.Add(d.X); _dy.Add(d.Y); _dz.Add(d.Z);
             }
@@ -599,7 +1115,28 @@ internal sealed class ScreenMatcher
                     _slotObject[slot] = true;
                     _slotHeld[slot] = false; // one rule for the whole character
                     _slotSky[slot] = false;
+                    _slotTurnOn[slot] = false;
                 }
+            }
+            // a piece without pairs this frame moves like its character's measured pieces (median)
+            var mx = new List<float>(); var my = new List<float>(); var mz = new List<float>();
+            for (var root = 1; root < slots; root++)
+            {
+                if (!moving[root] || _modelParts[root] < 2) continue;
+                mx.Clear(); my.Clear(); mz.Clear();
+                for (var slot = 1; slot < slots; slot++)
+                    if (Root(slot) == root && _slotMeasured[slot] && _slotObject[slot]) { mx.Add(_slotDisp[slot].X); my.Add(_slotDisp[slot].Y); mz.Add(_slotDisp[slot].Z); }
+                if (mx.Count == 0)
+                {
+                    // no piece of it measured: nothing to follow, its pieces stay with the camera
+                    for (var slot = 1; slot < slots; slot++)
+                        if (Root(slot) == root && !_slotMeasured[slot]) _slotObject[slot] = false;
+                    continue;
+                }
+                mx.Sort(); my.Sort(); mz.Sort();
+                var med = new Vector3(mx[mx.Count / 2], my[my.Count / 2], mz[mz.Count / 2]);
+                for (var slot = 1; slot < slots; slot++)
+                    if (Root(slot) == root && !_slotMeasured[slot] && _slotObject[slot]) _slotDisp[slot] = med;
             }
         }        if (ReprojectLog)
             Console.WriteLine($"[rigid] pairs={_rigid.Count} rot={2 * MathF.Acos(Math.Clamp(MathF.Abs(_rigid.Rotation.W), 0f, 1f)) * 2048f / MathF.PI:F1}u t={_rigid.Translation} objects={_slotObject.Take(slots).Count(b => b)}");

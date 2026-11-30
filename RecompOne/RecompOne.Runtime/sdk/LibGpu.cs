@@ -10,8 +10,18 @@ public static class LibGpu
     private static readonly DrawEnvEvent _drawEnvEvent = new();
     private static readonly DispEnvEvent _dispEnvEvent = new();
 
+    private static readonly bool OtLog = Environment.GetEnvironmentVariable("RECOMPONE_OT_LOG") == "1";
+    private static int _otLogs;
+
+    private static void OtLogLine(string f, CpuContext c)
+    {
+        if (OtLog && Dispatch.Dispatcher.LastOverlayName.StartsWith("level") && _otLogs++ < 400)
+            Console.WriteLine($"[otlog] {f} a0=0x{c.A0:X8} ra=0x{c.RA:X8} frame={Hardware.Controller.GameFrame}");
+    }
+
     public static void DrawOTag(CpuContext c, IMemory m)
     {
+        OtLogLine("DrawOTag", c);
         var gpu = Runtime.Gpu;
         if (gpu == null) return;
 
@@ -35,6 +45,7 @@ public static class LibGpu
 
             if (count > 0)
             {
+                Dispatch.FrameProfile.GpuRead(addr, count + 1);
                 Submit(gpu, m, addr + 4u, count);
             }
 
@@ -74,6 +85,7 @@ public static class LibGpu
 
     public static void PutDrawEnv(CpuContext c, IMemory m)
     {
+        OtLogLine("PutDrawEnv", c);
         var gpu = Runtime.Gpu;
         if (gpu == null)
         {
@@ -180,6 +192,7 @@ public static class LibGpu
     
     public static void PutDispEnv(CpuContext c, IMemory m)
     {
+        OtLogLine("PutDispEnv", c);
         var gpu = Runtime.Gpu;
         if (gpu == null)
         {

@@ -12,7 +12,8 @@ namespace TomorrowNeverDies;
 public static class CullMargin
 {
     // a fast turn moves the view ~150 px (of 512) per logic frame: a third of the width covers it
-    public static int OverscanDivisor = 3;
+    // (the reprojection keeps half the width: a fast mouse whip with the sight open turns further than a third)
+    public static int OverscanDivisor = Environment.GetEnvironmentVariable("RECOMPONE_REPROJECT") == "1" ? 2 : 3;
 
     private static int Overscan(int width) =>
         RecompOne.Runtime.Interp.Interp.Enabled && OverscanDivisor > 0 ? width / OverscanDivisor : 0;
@@ -32,4 +33,9 @@ public static class CullMargin
     }
 
     public static int For(int width) => Math.Max(Left(width), Right(width));
+
+    // the same overscan above and below the game's y limits (the ground near the camera at the bottom edge and
+    // the sky at the top swing in on the frames between logic frames)
+    public static int Vertical(int yMin, int yMax) =>
+        RecompOne.Runtime.Interp.Interp.Enabled && OverscanDivisor > 0 ? Math.Max(0, yMax - yMin) / OverscanDivisor : 0;
 }

@@ -131,6 +131,7 @@ public static class Dispatcher
     public static void NotifyWrite(uint phys)
     {
         if (phys == WatchOffset) WatchHit?.Invoke(phys);
+        if (FrameProfile.Enabled) FrameProfile.Write(phys);
         var p = _pending;
         if (p == null) return;
 
@@ -325,12 +326,29 @@ public static class Dispatcher
         return op == 1 && ((w >> 16) & 0x1Fu) is 0x10 or 0x11;
     }
 
+    // one function wrapped by a game patch: Around(context, memory, the function itself)
+    public static uint AroundAddr = 0xFFFFFFFFu;
+    public static Action<CpuContext, IMemory, Action<CpuContext, IMemory>>? Around;
+
     public static void Call(CpuContext c, IMemory m, uint addr)
     {
         if (BiosKernel.TryDispatch(c, m, addr)) return;
 
         if (_funcMap.TryGetValue(addr, out var fn))
         {
+            // a game patch that runs instead of one function (and calls it itself, maybe more than once)
+            if (addr == AroundAddr && Around != null)
+            {
+                Around(c, m, fn);
+                return;
+            }
+            if (FrameProfile.Enabled)
+            {
+                FrameProfile.Enter(addr);
+                try { fn(c, m); }
+                finally { FrameProfile.Exit(addr); }
+                return;
+            }
             fn(c, m);
             return;
         }

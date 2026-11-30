@@ -1586,6 +1586,8 @@ public sealed class GlCore : IGpuBackend
         else
             _gl.DrawArrays(PrimitiveType.TriangleStrip, 0, 4);
 
+        if (FrameDump.Active) FrameDump.Capture(_gl, _presentFbo, fbW, fbH);
+
         var outTex = _presentTex;
         int outTexW = fbW, outTexH = fbH;
         if (PostFx.Active)

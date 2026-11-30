@@ -371,7 +371,7 @@ public sealed partial class Gpu
         // stable mode (TND_LEGACY_ANCHORS): points found in the lower half of video memory only tell the iris
         // mask apart; everything else keeps the console's whole-pixel corners there, as before (sub-pixel corners
         // on those frames made the whole scenery tremble)
-        if (!fan && Hle.NativeGeometry.Legacy)
+        if (!fan && Hle.NativeGeometry.LegacyRaster)
             for (var i = 0; i < n; i++)
             {
                 if (!shifted[i]) continue;

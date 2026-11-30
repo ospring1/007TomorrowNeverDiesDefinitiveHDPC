@@ -41,6 +41,15 @@ public struct CpuSnapshot
 
 public sealed class CpuContext
 {
+    public void CopyFrom(CpuContext o)
+    {
+        At = o.At; V0 = o.V0; V1 = o.V1; A0 = o.A0; A1 = o.A1; A2 = o.A2; A3 = o.A3;
+        T0 = o.T0; T1 = o.T1; T2 = o.T2; T3 = o.T3; T4 = o.T4; T5 = o.T5; T6 = o.T6; T7 = o.T7;
+        S0 = o.S0; S1 = o.S1; S2 = o.S2; S3 = o.S3; S4 = o.S4; S5 = o.S5; S6 = o.S6; S7 = o.S7;
+        T8 = o.T8; T9 = o.T9; K0 = o.K0; K1 = o.K1; GP = o.GP; SP = o.SP; FP = o.FP; RA = o.RA;
+        HI = o.HI; LO = o.LO; SR = o.SR; Cause = o.Cause; EPC = o.EPC; BadVAddr = o.BadVAddr; PRId = o.PRId;
+    }
+
     public uint At;
     public uint V0;
     public uint V1;
