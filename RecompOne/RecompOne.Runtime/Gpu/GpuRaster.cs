@@ -199,6 +199,13 @@ public sealed partial class Gpu
             }
         }
 
+        if (tex)
+        {
+            // how many corners are placed at their exact (sub-pixel) projection
+            VertexTotal += n;
+            for (var i = 0; i < n; i++) if (v[i].Precise) VertexPrecise++;
+        }
+
         if (quad && Hle.NativeGeometry.HasAnchors && AnchorBillboard(v, words) && tex && semi && _blendMode == 1)
             EmitLight(v, clut, raw);
 
@@ -796,6 +803,8 @@ public sealed partial class Gpu
     // correction (affine), and with perspective the next frame when all corners resolve: large polygons near
     // the camera then swim. The missing depths are estimated instead: on a plane 1/z is linear on screen, so
     // three 3D corners of the polygon give it exactly; otherwise the nearest projected points do.
+    public static long VertexTotal, VertexPrecise;
+
     private static readonly bool EstimateDepth = Environment.GetEnvironmentVariable("TND_NO_DEPTH_ESTIMATE") != "1";
 
     private void FillMissingW(Span<Vert> v, int n)

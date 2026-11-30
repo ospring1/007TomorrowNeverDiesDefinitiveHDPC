@@ -374,7 +374,7 @@ public static class RenderReplay
         {
             double Ms(long ticks) => ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             Console.WriteLine($"[replay] burst={Ms(System.Diagnostics.Stopwatch.GetTimestamp() - started):F1}ms render={Ms(renderTicks):F1} emit={Ms(emitTicks):F1} steps={snap.Steps} " +
-                              $"ot=0x{snap.Ot:X8} yaw {snap.From.Yaw}->{snap.To.Yaw} queued={InterpCore.SidesQueued} shown={InterpCore.SidesShown} real={InterpCore.RealShown}");
+                              $"ot=0x{snap.Ot:X8} precise={RecompOne.Runtime.Gpu.VertexPrecise * 100.0 / Math.Max(1, RecompOne.Runtime.Gpu.VertexTotal):F0}% yaw {snap.From.Yaw}->{snap.To.Yaw} queued={InterpCore.SidesQueued} shown={InterpCore.SidesShown} real={InterpCore.RealShown}");
         }
     }
     // The camera the drawing reads: the camera coordinate system (GsCOORDINATE2 0x800EA678: matrix +4, position
@@ -387,7 +387,8 @@ public static class RenderReplay
         private static readonly int Bits = int.TryParse(Environment.GetEnvironmentVariable("TND_REPLAY_CAM"), out var cb) ? cb : 0;
         private static readonly uint[] Matrices = (Bits & 1) != 0 ? [0x800EA67Cu, 0x800EA69Cu, 0x800EB3ECu, 0x800EA220u] : [0x800EA67Cu, 0x800EA69Cu, 0x800EB3ECu];
         private static readonly uint[] Positions = (Bits & 1) != 0 ? [0x800EA690u, 0x800EA6B0u, 0x800EB400u, 0x800EA234u] : [0x800EA690u, 0x800EA6B0u, 0x800EB400u];
-        private static readonly uint[] Angles16 = [0x800EA6C8u, 0x800EA6CAu, 0x800EA6CCu, .. ((Bits & 4) != 0 ? new[] { 0x800EA658u, 0x800EA65Au } : []), .. ((Bits & 2) != 0 ? new[] { 0x800EA26Cu, 0x800EA26Eu } : [])];
+        // base angles, then the target the camera follows (0x800EA658/5A: the player's facing)
+        private static readonly uint[] Angles16 = [0x800EA6C8u, 0x800EA6CAu, 0x800EA6CCu, 0x800EA658u, 0x800EA65Au, .. ((Bits & 2) != 0 ? new[] { 0x800EA26Cu, 0x800EA26Eu } : [])];
         // the aim state the sky follows, and the yaw copy (0x800C5B78, 0..4095) the cloud layer scrolls with
         private static readonly uint[] Angles32 = [0x80115CB8u, 0x80115CC4u, 0x800C5B78u];
         // the camera's other per-frame values next to it (positions, follow distances): plain numbers

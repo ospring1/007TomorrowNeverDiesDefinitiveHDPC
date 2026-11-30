@@ -461,6 +461,7 @@ public sealed class InterpBackend : IGpuBackend
         if (_stash == null) return;
         var graph = _recording;
         graph.Side = true;
+        FlatRefine.Run(graph);
         Classify(graph);
         Target(graph);
         if (Runtime.Gpu is { } gpu)
