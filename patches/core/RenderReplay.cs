@@ -410,7 +410,9 @@ public static class RenderReplay
         // the list this drawing fills: the callback sends the previous list during this drawing's wait, so the
         // last one it sent is the one before that, in this drawing's buffer
         var ot = _lastOt;
-        var canReplay = steps > 1 && _hasPrev && backend != null && ot != 0 && EnvFor.ContainsKey(ot) && _envAddr != 0;
+        // (not while the opening's iris mask is on screen: shown as the game draws it, no slits)
+        var iris = Environment.TickCount64 - RecompOne.Runtime.Gpu.IrisSeen < 300;
+        var canReplay = steps > 1 && _hasPrev && backend != null && ot != 0 && EnvFor.ContainsKey(ot) && _envAddr != 0 && !iris;
         var snap = Snaps[_slot];
         if (canReplay)
         {

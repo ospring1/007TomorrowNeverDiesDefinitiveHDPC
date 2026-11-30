@@ -375,10 +375,11 @@ public sealed partial class Gpu
         }
 
         var fan = n == 3 && tex && IsFlatScreenFan(v);
+        if (fan) IrisSeen = Environment.TickCount64;
         // stable mode (TND_LEGACY_ANCHORS): points found in the lower half of video memory only tell the iris
         // mask apart; everything else keeps the console's whole-pixel corners there, as before (sub-pixel corners
         // on those frames made the whole scenery tremble)
-        if (!fan && Hle.NativeGeometry.LegacyRaster)
+        if (!fan && (Hle.NativeGeometry.LegacyRaster || IrisLegacy && Environment.TickCount64 - IrisSeen < 300))
             for (var i = 0; i < n; i++)
             {
                 if (!shifted[i]) continue;
@@ -804,6 +805,12 @@ public sealed partial class Gpu
     // the camera then swim. The missing depths are estimated instead: on a plane 1/z is linear on screen, so
     // three 3D corners of the polygon give it exactly; otherwise the nearest projected points do.
     public static long VertexTotal, VertexPrecise;
+
+    // when a triangle of the opening's iris mask was last drawn (decoupled rendering keeps the game's own frames
+    // while the iris is on screen: the mask's fix relies on them)
+    public static long IrisSeen;
+    // the stable mode's whole pixels while the iris is on screen (also with the decoupled rendering)
+    private static readonly bool IrisLegacy = Environment.GetEnvironmentVariable("TND_LEGACY_ANCHORS") == "1";
 
     private static readonly bool EstimateDepth = Environment.GetEnvironmentVariable("TND_NO_DEPTH_ESTIMATE") != "1";
 
