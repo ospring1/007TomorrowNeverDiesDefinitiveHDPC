@@ -30,7 +30,139 @@ public static class RenderReplay
     private static readonly uint CamLogFrom = Environment.GetEnvironmentVariable("TND_CAM_LOG") is { Length: > 2 } r ? Convert.ToUInt32(r.Split('-')[0], 16) : 0x800EA640u;
     private static readonly uint CamLogTo = Environment.GetEnvironmentVariable("TND_CAM_LOG") is { Length: > 2 } r2 ? Convert.ToUInt32(r2.Split('-')[1], 16) : 0x800EA700u;
     private static readonly bool Log = Environment.GetEnvironmentVariable("TND_REPLAY_LOG") == "1";
-    private static int _logs, _diffLogs, _snapFrames, _errors;
+    private static int _logs, _diffLogs, _snapFrames, _errors, _readFrames;
+    private static readonly string? ReadsFile = Environment.GetEnvironmentVariable("TND_REPLAY_READS");
+
+    // diagnostics: the addresses the terrain and sky drawing reads, in one frame 15 s into the mission
+    private static void TerrainReads(CpuContext c, IMemory m, Action<CpuContext, IMemory> fn)
+    {
+        var go = !_replaying && Dispatcher.LastOverlayName == "level05" && ++_readFrames == 300;
+        if (!go) { fn(c, m); return; }
+        var set = new HashSet<uint>();
+        RecompOne.Runtime.Memory.RamLogger.ReadTap = a => set.Add(a & ~3u);
+        RecompOne.Runtime.Memory.RamLogger.TrackReads = true;
+        try { fn(c, m); }
+        finally
+        {
+            RecompOne.Runtime.Memory.RamLogger.TrackReads = false;
+            RecompOne.Runtime.Memory.RamLogger.ReadTap = null;
+        }
+        File.WriteAllLines(ReadsFile!, set.OrderBy(a => a).Select(a => (0x80000000u | a).ToString("X8")));
+        Console.WriteLine($"[reads] {set.Count} words read by the terrain drawing");
+    }
+    // The objects' table keeps each object's position minus the player's (16-bit, x and z), refreshed every other
+    // game frame. Each entry's axis and sign are learnt from how it changes with the player's step; the player's
+    // position at its last refresh is kept, so in every view the entry is put at the object's position relative to
+    // the player at that moment (objects slid by 2 steps every other frame otherwise).
+    private sealed class ObjEntry { public int Axis, Sign, PRef, Votes; }
+    private static readonly Dictionary<int, ObjEntry> Objects = new();
+    private static readonly int[] PlayerAxes = [0x117854, 0x11785C];
+
+    private static void LearnObjects(byte[] a, byte[] b)
+    {
+        var pa = new int[2];
+        var pb = new int[2];
+        for (var i = 0; i < 2; i++)
+        {
+            pa[i] = BitConverter.ToInt32(a, PlayerAxes[i]);
+            pb[i] = BitConverter.ToInt32(b, PlayerAxes[i]);
+        }
+        foreach (var (from, to) in FollowRanges)
+        for (var o = from; o < to && o + 2 <= b.Length; o += 2)
+        {
+            int va = BitConverter.ToInt16(a, o), vb = BitConverter.ToInt16(b, o);
+            if (va == vb) continue;
+            Objects.TryGetValue(o, out var e);
+            var d = vb - va;
+            if (e != null && e.Votes >= 2)
+            {
+                e.PRef = pb[e.Axis]; // refreshed with this frame's player
+                continue;
+            }
+            // learn: the change is minus (sign +1) or plus one or two of the player's steps along an axis
+            var found = false;
+            for (var ax = 0; ax < 2 && !found; ax++)
+            {
+                var step = pb[ax] - pa[ax];
+                if (Math.Abs(step) < 8) continue;
+                for (var k = 1; k <= 2 && !found; k++)
+                {
+                    var tol = Math.Max(2, Math.Abs(step) * k / 12);
+                    var sign = Math.Abs(d + k * step) <= tol ? 1 : Math.Abs(d - k * step) <= tol ? -1 : 0;
+                    if (sign == 0) continue;
+                    if (e == null) Objects[o] = e = new ObjEntry { Axis = ax, Sign = sign };
+                    if (e.Axis == ax && e.Sign == sign) e.Votes++;
+                    else { e.Axis = ax; e.Sign = sign; e.Votes = 1; }
+                    e.PRef = pb[ax];
+                    found = true;
+                }
+            }
+        }
+        _followCount = Objects.Count(kv => kv.Value.Votes >= 2);
+    }
+
+    private static void PlaceObjects(IMemory m)
+    {
+        Span<int> p = stackalloc int[2];
+        for (var i = 0; i < 2; i++) p[i] = (int)m.ReadU32(0x80000000u + (uint)PlayerAxes[i]);
+        foreach (var (o, e) in Objects)
+        {
+            if (e.Votes < 2) continue;
+            var addr = 0x80000000u + (uint)o;
+            var v = (short)m.ReadU16(addr);
+            m.WriteU16(addr, (ushort)(v + e.Sign * (e.PRef - p[e.Axis])));
+        }
+    }
+
+    private static readonly bool Follow =Environment.GetEnvironmentVariable("TND_REPLAY_FOLLOW") != "0";
+    private static readonly (int, int)[] FollowRanges = [(0x11E000, 0x123000), (0x116600, 0x116800)];
+    private static int _followCount;
+
+    // The game keeps the world relative to the player: when the player moves by (dx, dy, dz), the objects' and the
+    // ground's positions relative to it change by minus that, and copies of the player's position by that. Every
+    // word or 16-bit half whose change is exactly one of those steps follows the player smoothly through the
+    // in-between views (counters and pointers never change by exactly the player's step).
+    private static void FindFollowers(byte[] a, byte[] b, List<(int, int, int, bool)> into)
+    {
+        const int Player = 0x117854;
+        var steps = new int[3];
+        var n = 0;
+        for (var i = 0; i < 3; i++)
+        {
+            var d = BitConverter.ToInt32(b, Player + i * 4) - BitConverter.ToInt32(a, Player + i * 4);
+            if (Math.Abs(d) >= 8 && Math.Abs(d) < 4096) steps[n++] = d;
+        }
+        if (n == 0) return;
+        bool Matches(long d)
+        {
+            for (var i = 0; i < n; i++)
+            {
+                // one or two of the player's steps (the objects' table is refreshed every other frame)
+                var tol = Math.Max(1, Math.Abs(steps[i]) / 16);
+                if (Math.Abs(Math.Abs(d) - Math.Abs(steps[i])) <= tol || Math.Abs(Math.Abs(d) - 2L * Math.Abs(steps[i])) <= 2 * tol) return true;
+            }
+            return false;
+        }
+        // (level05) the objects' positions relative to the player
+        foreach (var (from, to) in FollowRanges)
+        for (var o = from; o < to && o + 4 <= a.Length; o += 4)
+        {
+            int va = BitConverter.ToInt32(a, o), vb = BitConverter.ToInt32(b, o);
+            if (va == vb) continue;
+            if (Matches((long)vb - va))
+            {
+                into.Add((o, va, vb, false));
+                continue;
+            }
+            for (var h = 0; h < 4; h += 2)
+            {
+                int ha = BitConverter.ToInt16(a, o + h), hb = BitConverter.ToInt16(b, o + h);
+                if (ha != hb && Matches(hb - ha)) into.Add((o + h, ha, hb, true));
+            }
+        }
+        _followCount = into.Count;
+    }
+
     private static readonly bool Generic = Environment.GetEnvironmentVariable("TND_REPLAY_GENERIC") is { Length: > 0 };
     private static readonly int LerpFrom = Environment.GetEnvironmentVariable("TND_REPLAY_GENERIC") is { Length: > 2 } g ? Convert.ToInt32(g.Split('-')[0], 16) & 0x1FFFFF : 0x11E000;
     private static readonly int LerpTo = Environment.GetEnvironmentVariable("TND_REPLAY_GENERIC") is { Length: > 2 } g2 ? Convert.ToInt32(g2.Split('-')[1], 16) & 0x1FFFFF : 0x123000;
@@ -101,9 +233,11 @@ public static class RenderReplay
     {
         if (!Enabled && CamTest == 0 && !CamLog) return;
         Dispatcher.Arounds[RenderLevel05] = Draw;
+        if (ReadsFile != null) Dispatcher.Arounds[0x80075680u] = TerrainReads;
         if (!Enabled) return;
         Dispatcher.Arounds[WaitLevel05] = Wait;
-        if (Environment.GetEnvironmentVariable("TND_REPLAY_CLOUDS") != "0") Dispatcher.Arounds[CloudsLevel05] = Clouds;
+        // (off: 0x80080CB8 also lays out the near ground; held there, the ground stepped at 20 fps when strafing)
+        if (Environment.GetEnvironmentVariable("TND_REPLAY_CLOUDS") == "1") Dispatcher.Arounds[CloudsLevel05] = Clouds;
         LibGpu.Observe = Observe;
         InterpCore.Replay = true;
     }
@@ -214,7 +348,11 @@ public static class RenderReplay
             mem.SaveRam(snap.Ram);
             snap.Lerps.Clear();
             var prevSnap = Snaps[_slot ^ 1];
-            if (Generic && prevSnap.HasRam && prevSnap.Ram.Length == snap.Ram.Length) FindLerps(prevSnap.Ram, snap.Ram, snap.Lerps);
+            if (prevSnap.HasRam && prevSnap.Ram.Length == snap.Ram.Length)
+            {
+                if (Generic) FindLerps(prevSnap.Ram, snap.Ram, snap.Lerps);
+                else if (Follow) LearnObjects(prevSnap.Ram, snap.Ram);
+            }
             snap.HasRam = true;
             mem.SaveScratchpad(snap.Scratch);
             snap.Ctx.CopyFrom(c);
@@ -329,6 +467,7 @@ public static class RenderReplay
                 _cloudSnap = snap;
                 _cloudBefore = before;
                 _cloudT = (float)t;
+                if (Follow) PlaceObjects(m);
                 CloudPoints.Clear();
 
                 // the drawing first waits (0x80025DB0) until the vertical-blank callback has sent the previous
@@ -349,6 +488,8 @@ public static class RenderReplay
                 var r1 = System.Diagnostics.Stopwatch.GetTimestamp();
                 renderTicks += r1 - r0;
                 SlideClouds(m, snap, (float)t);
+                if (Log && _logs % 40 == 0 && (k == 1 || k == snap.Steps / 2 || k == snap.Steps))
+                    Console.WriteLine($"[replaytr] k={k} TR=({(int)m.ReadU32(0x800EB440u)},{(int)m.ReadU32(0x800EB444u)},{(int)m.ReadU32(0x800EB448u)}) player=({(int)m.ReadU32(0x80117854u)},{(int)m.ReadU32(0x8011785Cu)}) cam=({(short)m.ReadU16(0x800EB3ECu)},{(short)m.ReadU16(0x800EB3F0u)})");
 
                 if (!backend.BeginSide()) continue;
                 for (var i = 0; i < EnvSize; i++) m.WriteU8(_envAddr + (uint)i, env[i]);
@@ -374,7 +515,7 @@ public static class RenderReplay
         {
             double Ms(long ticks) => ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             Console.WriteLine($"[replay] burst={Ms(System.Diagnostics.Stopwatch.GetTimestamp() - started):F1}ms render={Ms(renderTicks):F1} emit={Ms(emitTicks):F1} steps={snap.Steps} " +
-                              $"ot=0x{snap.Ot:X8} precise={RecompOne.Runtime.Gpu.VertexPrecise * 100.0 / Math.Max(1, RecompOne.Runtime.Gpu.VertexTotal):F0}% yaw {snap.From.Yaw}->{snap.To.Yaw} queued={InterpCore.SidesQueued} shown={InterpCore.SidesShown} real={InterpCore.RealShown}");
+                              $"ot=0x{snap.Ot:X8} follow={_followCount} precise={RecompOne.Runtime.Gpu.VertexPrecise * 100.0 / Math.Max(1, RecompOne.Runtime.Gpu.VertexTotal):F0}% yaw {snap.From.Yaw}->{snap.To.Yaw} queued={InterpCore.SidesQueued} shown={InterpCore.SidesShown} real={InterpCore.RealShown}");
         }
     }
     // The camera the drawing reads: the camera coordinate system (GsCOORDINATE2 0x800EA678: matrix +4, position
@@ -393,13 +534,15 @@ public static class RenderReplay
         private static readonly uint[] Angles32 = [0x80115CB8u, 0x80115CC4u, 0x800C5B78u];
         // the camera's other per-frame values next to it (positions, follow distances): plain numbers
         // + the player's position (0x80117854 x/y/z and its copy at 0x8011798C..0x8011799C): the camera follows it
+        // + the ground's origin, which follows the player (0x8001E14C..0x8001E158, read by the terrain drawing)
         private static readonly uint[] Values32 = [0x80117854u, 0x80117858u, 0x8011785Cu, 0x8011798Cu, 0x80117990u, 0x80117994u, 0x80117998u, 0x8011799Cu,
+            0x8001E14Cu, 0x8001E150u, 0x8001E154u, 0x8001E158u,
             .. ((Bits & 4) != 0 ? new[] { 0x800EA64Cu, 0x800EA650u, 0x800EA654u, 0x800EA660u, 0x800EA664u } : [])];
 
         private readonly short[][] _m = [new short[9], new short[9], new short[9], new short[9]];
         private readonly int[][] _p = [new int[3], new int[3], new int[3], new int[3]];
         private readonly short[] _a16 = new short[7];
-        private readonly int[] _v32 = new int[16];
+        private readonly int[] _v32 = new int[24];
         private readonly int[] _a32 = new int[3];
         public int Yaw => _a16[1];
         public int Pitch => _a16[0];

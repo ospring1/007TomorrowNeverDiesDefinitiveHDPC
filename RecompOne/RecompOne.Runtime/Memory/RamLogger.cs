@@ -72,8 +72,12 @@ public sealed class RamLogger
     }
 
     //rd for show
+    // diagnostics: told every address read while reads are tracked
+    public static Action<uint>? ReadTap;
+
     public void RecordRead(uint physAddr, int bytes)
     {
+        ReadTap?.Invoke(physAddr);
         for (var i = 0; i < bytes; i++)
         {
             var idx = (int)((physAddr + (uint)i) & 0x1FFFFF);

@@ -188,3 +188,12 @@ Resultados: GIRO perfeito (árvores −5,7 px por vista, constante, sem salto na
 Falta: TRANSLAÇÃO (andar/strafe) ainda anda a 20 Hz: o mundo é guardado relativo ao jogador (registros 0x8011E9E4… a cada 0xA0 mudam todos juntos) e o terreno usa a matriz 0x800EB3EC com translação fixa (0,500,2220) → achar a origem que acompanha o jogador. Posição do Bond: 0x80117854/5C (+cópia 0x8011798C..9C), já interpolada.
 Achados: lista enviada pelo callback = a ÚLTIMA desenhada pelo callback (ele envia a anterior durante a espera do desenho); 0x800EB42C é cópia de checagem (interpolar congela). Interpolação genérica de toda a RAM = ASSERT "mlap ran out of polys" / ponteiro inválido → só por faixa e valores de posição (TND_REPLAY_GENERIC, desligado).
 Testes sem foco de janela: RECOMPONE_PAD_SCRIPT (controle roteirizado) + scratchpad dumprun.py (presets intro/still/turn/wturn/wdturn). Diagnósticos: TND_REPLAY_LOG, TND_REPLAY_DIFF, TND_REPLAY_SNAPDUMP, TND_REPLAY_CAM (bits), TND_CAM_LOG=from-to, RECOMPONE_FRAME_PROFILE=hex (com tempo por etapa).
+
+### Redesenho — rodada 2 (jogável a 240 Hz)
+- **Andar/strafe a 240 Hz**: a origem do terreno segue o jogador em 0x8001E14C..0x8001E158 (achado cruzando as leituras do desenho do terreno, TND_REPLAY_READS, com o que muda andando); interpolada junto com a posição do jogador (0x80117854..5C + cópia 0x8011798C..9C). W+D girando: passo uniforme, sem salto na troca.
+- **Câmera por curva** (Catmull-Rom com o quadro anterior e o seguinte, lido da memória viva durante a espera): sem degrau de velocidade a cada quadro (toquinhos). TND_REPLAY_LINEAR=1 volta à reta.
+- Ângulo do jogador 0x800EA658/5A interpolado; céu: estado da mira 0x80115CB8/CC4 + cópia 0x800C5B78.
+- Vistas por quadro = taxa × intervalo real (não passa de 240). Sub-pixel em todas as vistas (sem LegacyRaster no redesenho): 81% dos vértices exatos.
+- Mostrar FPS (Interface): FPS e Hz no canto superior direito com a barra escondida.
+- Tentativas desligadas: nuvens fixas por quadro (0x80080CB8 também monta o chão próximo → chão a 20 Hz no strafe; TND_REPLAY_CLOUDS=1), FlatRefine nas vistas (+9% de tremida), "seguidores" da tabela de objetos (aprendeu coordenadas de textura → listras; TND_REPLAY_FOLLOW=1).
+- Pendente: objetos próximos (caixotes, barril) andam em degraus no strafe (tabela relativa ao jogador atualizada a cada 2 quadros); 19% de vértices em pixel inteiro (tremida fina).
