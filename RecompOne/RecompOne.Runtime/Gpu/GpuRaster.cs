@@ -176,9 +176,12 @@ public sealed partial class Gpu
             
             var shiftY = 0;
             shifted[i] = false;
-            if ((_fifoBase != 0u && Hle.NativeGeometry.TryTake(_fifoBase + (uint)slot * 4u, vw, out var native)) ||
-                Hle.NativeGeometry.TryAnchorWord(vw, AnchorRowShift, out native, out shiftY))
+            if (ParityPolys != null) _how[i] = '-';
+            Hle.NativeVertex native = default;
+            var byAddress = _fifoBase != 0u && Hle.NativeGeometry.TryTake(_fifoBase + (uint)slot * 4u, vw, out native);
+            if (byAddress || Hle.NativeGeometry.TryAnchorWord(vw, AnchorRowShift, out native, out shiftY))
             {
+                if (ParityPolys != null) _how[i] = byAddress ? 'A' : shiftY != 0 ? 'S' : 'W';
                 v[i].Px = _drawOffsetX + native.Screen.X;
                 v[i].Py = _drawOffsetY + native.Screen.Y + shiftY;
                 v[i].Pw = native.Camera.Z;
@@ -205,9 +208,26 @@ public sealed partial class Gpu
             VertexTotal += n;
             var imprecise = 0;
             for (var i = 0; i < n; i++) if (v[i].Precise) VertexPrecise++; else imprecise++;
+            var half = Parity;
+            HalfTotal[half] += n;
+            HalfPrecise[half] += n - imprecise;
+            if (ParityPolys != null && half < 2)
+            {
+                ulong key = (ulong)clut;
+                var mask = 0;
+                for (var i = 0; i < n; i++)
+                {
+                    key = key * 1000003UL ^ (uint)(ushort)v[i].X ^ (ulong)(ushort)(v[i].Y - _drawAreaTop) << 16;
+                    if (v[i].Precise) mask |= 1 << i;
+                }
+                var sb = new System.Text.StringBuilder($"n={n} clut={clut:X4} tp=({_texPageX},{_texPageY}) top={_drawAreaTop} off={_drawOffsetY} base=0x{_fifoBase:X8}");
+                for (var i = 0; i < n; i++)
+                    sb.Append($" ({v[i].X},{v[i].Y} {_how[i]}{(v[i].Precise ? $" p={v[i].Px:F1},{v[i].Py:F1} w={v[i].Pw:F0}" : "")})");
+                ParityPolys[half][key] = (mask, sb.ToString());
+            }
             if (imprecise > 0 && ImpreciseStats != null)
             {
-                var key = (_texPageX / 64 | (_texPageY / 256) << 4) << 16 | clut;
+                var key = (Parity << 8 | _texPageX / 64 | (_texPageY / 256) << 4) << 16 | clut;
                 ImpreciseStats.TryGetValue(key, out var c0);
                 ImpreciseStats[key] = c0 + imprecise;
             }
@@ -644,7 +664,13 @@ public sealed partial class Gpu
 
     // a frame drawn with a zero drawing offset into an area lower in video memory carries the area's top in
     // its words (the game adds it): projected points are found that much higher
-    private int AnchorRowShift => _drawOffsetY == 0 && _drawAreaTop > 0 ? _drawAreaTop : 0;
+    // (not with the decoupled rendering: there the projected points of the lower frames already carry the
+    // area's top, so a point found 240 rows higher is some other place on screen that happens to share the
+    // pixel - a wrong depth and sub-pixel position on that frame only, whole pixels on the next: the distant
+    // ground's edge shimmered at 10 Hz standing still. TND_REPLAY_ROWSHIFT=1 keeps it)
+    private static readonly bool NoRowShift = Environment.GetEnvironmentVariable("TND_RENDER_REPLAY") == "1" &&
+                                              Environment.GetEnvironmentVariable("TND_REPLAY_ROWSHIFT") != "1";
+    private int AnchorRowShift => !NoRowShift && _drawOffsetY == 0 && _drawAreaTop > 0 ? _drawAreaTop : 0;
 
     private Vert LineVert(int slot, int r, int g, int b)
     {
@@ -812,6 +838,13 @@ public sealed partial class Gpu
     // the camera then swim. The missing depths are estimated instead: on a plane 1/z is linear on screen, so
     // three 3D corners of the polygon give it exactly; otherwise the nearest projected points do.
     public static long VertexTotal, VertexPrecise;
+    // the same by the half of video memory drawn into (the game alternates halves every frame)
+    public static readonly long[] HalfTotal = new long[3], HalfPrecise = new long[3];
+    // TND_PARITY_LOG=1: corners exact in one drawing list and not in the other (same polygon standing still)
+    public static readonly Dictionary<ulong, (int Mask, string Text)>[]? ParityPolys =
+        Environment.GetEnvironmentVariable("TND_PARITY_LOG") == "1" ? [new(), new()] : null;
+    public static int Parity = 2;
+    private readonly char[] _how = new char[4]; // which of the game's two drawing lists the views draw (2 = the game's own frames)
     // diagnostics: corners left at whole pixels, by texture page and palette
     public static Dictionary<int, int>? ImpreciseStats = Environment.GetEnvironmentVariable("TND_IMPRECISE_LOG") == "1" ? new() : null;
 

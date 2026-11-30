@@ -614,7 +614,9 @@ public static class RenderReplay
                 CtxCall.A0 = _envAddr;
                 LibGpu.PutDrawEnv(CtxCall, m);
                 CtxCall.A0 = snap.Ot;
+                RecompOne.Runtime.Gpu.Parity = snap.Ot == 0x800E619Cu ? 0 : 1;
                 LibGpu.DrawOTag(CtxCall, m);
+                RecompOne.Runtime.Gpu.Parity = 2;
                 backend.EndSide(t, clipX, clipY);
                 emitTicks += System.Diagnostics.Stopwatch.GetTimestamp() - r1;
             }
@@ -635,8 +637,29 @@ public static class RenderReplay
             double Ms(long ticks) => ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             if (RecompOne.Runtime.Gpu.ImpreciseStats is { } st)
             {
-                Console.WriteLine("[imprecise] " + string.Join(" ", st.OrderByDescending(kv => kv.Value).Take(12).Select(kv => $"tp{(kv.Key >> 16) & 15}/{kv.Key >> 20}:clut{kv.Key & 0xFFFF:X4}={kv.Value}")));
+                // by drawing list: a palette left at whole pixels in one list and not in the other alternates every frame
+                var keys = st.Keys.Select(k => k & 0xFFFFFF).Distinct()
+                    .Select(k => (k, a: st.GetValueOrDefault(k), b: st.GetValueOrDefault(k | 1 << 24)))
+                    .OrderByDescending(e => Math.Abs(e.a - e.b)).Take(12);
+                Console.WriteLine("[imprecise] " + string.Join(" ", keys.Select(e => $"tp{(e.k >> 16) & 15}/{(e.k >> 20) & 15}:clut{e.k & 0xFFFF:X4}={e.a}/{e.b}")));
                 st.Clear();
+            }
+            {
+                var ht = RecompOne.Runtime.Gpu.HalfTotal; var hp = RecompOne.Runtime.Gpu.HalfPrecise;
+                Console.WriteLine($"[halves] ot619C {hp[0] * 100.0 / Math.Max(1, ht[0]):F1}% of {ht[0]}  otA19C {hp[1] * 100.0 / Math.Max(1, ht[1]):F1}% of {ht[1]}  game {hp[2] * 100.0 / Math.Max(1, ht[2]):F1}% of {ht[2]}");
+                ht[0] = ht[1] = ht[2] = hp[0] = hp[1] = hp[2] = 0;
+                if (RecompOne.Runtime.Gpu.ParityPolys is { } pp && pp[0].Count > 0 && pp[1].Count > 0)
+                {
+                    var both = pp[0].Keys.Where(pp[1].ContainsKey).ToList();
+                    var differ = both.Where(k => pp[0][k].Mask != pp[1][k].Mask).ToList();
+                    Console.WriteLine($"[parity] polys {pp[0].Count}/{pp[1].Count} in both {both.Count} exactness differs {differ.Count}");
+                    foreach (var k in differ.Take(25))
+                    {
+                        Console.WriteLine($"[parity]  619C {pp[0][k].Text}");
+                        Console.WriteLine($"[parity]  A19C {pp[1][k].Text}");
+                    }
+                    pp[0].Clear(); pp[1].Clear();
+                }
             }
             Console.WriteLine($"[replay] burst={Ms(System.Diagnostics.Stopwatch.GetTimestamp() - started):F1}ms render={Ms(renderTicks):F1} emit={Ms(emitTicks):F1} steps={snap.Steps} " +
                               $"ot=0x{snap.Ot:X8} follow={_followCount} precise={RecompOne.Runtime.Gpu.VertexPrecise * 100.0 / Math.Max(1, RecompOne.Runtime.Gpu.VertexTotal):F0}% yaw {snap.From.Yaw}->{snap.To.Yaw} queued={InterpCore.SidesQueued} shown={InterpCore.SidesShown} real={InterpCore.RealShown}");
