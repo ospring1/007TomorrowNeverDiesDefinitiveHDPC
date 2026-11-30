@@ -30,6 +30,8 @@ public static class RenderReplay
     private static readonly uint CamLogFrom = Environment.GetEnvironmentVariable("TND_CAM_LOG") is { Length: > 2 } r ? Convert.ToUInt32(r.Split('-')[0], 16) : 0x800EA640u;
     private static readonly uint CamLogTo = Environment.GetEnvironmentVariable("TND_CAM_LOG") is { Length: > 2 } r2 ? Convert.ToUInt32(r2.Split('-')[1], 16) : 0x800EA700u;
     private static readonly bool Log = Environment.GetEnvironmentVariable("TND_REPLAY_LOG") == "1";
+    private static int _irisLogs, _fanLogs;
+    private static readonly int IrisFans = int.TryParse(Environment.GetEnvironmentVariable("TND_IRIS_FANS"), out var irf) ? irf : 12; // (the iris draws 19..48 per frame, play up to ~7)
     private static int _logs, _diffLogs, _snapFrames, _errors, _readFrames;
     private static readonly List<(uint Site, uint Caller, int X, int Z)> TrProbe = [];
     private static int _probeX;
@@ -411,7 +413,14 @@ public static class RenderReplay
         // last one it sent is the one before that, in this drawing's buffer
         var ot = _lastOt;
         // (not while the opening's iris mask is on screen: shown as the game draws it, no slits)
+        // the iris mask: many mask triangles in the last frame (a few look alike in play)
+        var fans = RecompOne.Runtime.Gpu.FanCount;
+        RecompOne.Runtime.Gpu.FanCount = 0;
+        // (the opening iris: the first seconds of a mission)
+        if (fans >= IrisFans && Environment.TickCount64 - Dispatcher.LastOverlayTicks < 8000) RecompOne.Runtime.Gpu.IrisSeen = Environment.TickCount64;
+        if (Log && _fanLogs++ % 20 == 0) Console.WriteLine($"[fans] {fans} at {(Environment.TickCount64 - Dispatcher.LastOverlayTicks) / 1000.0:F1}s");
         var iris = Environment.TickCount64 - RecompOne.Runtime.Gpu.IrisSeen < 300;
+        if (Log && iris && _irisLogs++ % 40 == 0) Console.WriteLine($"[replay] iris on screen: game frames only (overlay {Dispatcher.LastOverlayName}, {(Environment.TickCount64 - Dispatcher.LastOverlayTicks) / 1000.0:F1}s)");
         var canReplay = steps > 1 && _hasPrev && backend != null && ot != 0 && EnvFor.ContainsKey(ot) && _envAddr != 0 && !iris;
         var snap = Snaps[_slot];
         if (canReplay)
@@ -528,6 +537,7 @@ public static class RenderReplay
 
         _replaying = true;
         RecompOne.Runtime.Gpu.VramLocked = true;
+        var fansBefore = RecompOne.Runtime.Gpu.FanCount; // the views' own mask-like triangles are not counted
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
         long renderTicks = 0, emitTicks = 0;
         try
@@ -613,6 +623,7 @@ public static class RenderReplay
         {
             _replaying = false;
             RecompOne.Runtime.Gpu.VramLocked = false;
+            RecompOne.Runtime.Gpu.FanCount = fansBefore;
             mem.LoadRam(_ramNow);
             mem.LoadScratchpad(_spNow);
             c.CopyFrom(CtxNow);
@@ -622,6 +633,11 @@ public static class RenderReplay
         if (Log && _logs++ % 40 == 0)
         {
             double Ms(long ticks) => ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            if (RecompOne.Runtime.Gpu.ImpreciseStats is { } st)
+            {
+                Console.WriteLine("[imprecise] " + string.Join(" ", st.OrderByDescending(kv => kv.Value).Take(12).Select(kv => $"tp{(kv.Key >> 16) & 15}/{kv.Key >> 20}:clut{kv.Key & 0xFFFF:X4}={kv.Value}")));
+                st.Clear();
+            }
             Console.WriteLine($"[replay] burst={Ms(System.Diagnostics.Stopwatch.GetTimestamp() - started):F1}ms render={Ms(renderTicks):F1} emit={Ms(emitTicks):F1} steps={snap.Steps} " +
                               $"ot=0x{snap.Ot:X8} follow={_followCount} precise={RecompOne.Runtime.Gpu.VertexPrecise * 100.0 / Math.Max(1, RecompOne.Runtime.Gpu.VertexTotal):F0}% yaw {snap.From.Yaw}->{snap.To.Yaw} queued={InterpCore.SidesQueued} shown={InterpCore.SidesShown} real={InterpCore.RealShown}");
         }

@@ -203,7 +203,14 @@ public sealed partial class Gpu
         {
             // how many corners are placed at their exact (sub-pixel) projection
             VertexTotal += n;
-            for (var i = 0; i < n; i++) if (v[i].Precise) VertexPrecise++;
+            var imprecise = 0;
+            for (var i = 0; i < n; i++) if (v[i].Precise) VertexPrecise++; else imprecise++;
+            if (imprecise > 0 && ImpreciseStats != null)
+            {
+                var key = (_texPageX / 64 | (_texPageY / 256) << 4) << 16 | clut;
+                ImpreciseStats.TryGetValue(key, out var c0);
+                ImpreciseStats[key] = c0 + imprecise;
+            }
         }
 
         if (quad && Hle.NativeGeometry.HasAnchors && AnchorBillboard(v, words) && tex && semi && _blendMode == 1)
@@ -375,7 +382,7 @@ public sealed partial class Gpu
         }
 
         var fan = n == 3 && tex && IsFlatScreenFan(v);
-        if (fan) IrisSeen = Environment.TickCount64;
+        if (fan) FanCount++;
         // stable mode (TND_LEGACY_ANCHORS): points found in the lower half of video memory only tell the iris
         // mask apart; everything else keeps the console's whole-pixel corners there, as before (sub-pixel corners
         // on those frames made the whole scenery tremble)
@@ -805,10 +812,13 @@ public sealed partial class Gpu
     // the camera then swim. The missing depths are estimated instead: on a plane 1/z is linear on screen, so
     // three 3D corners of the polygon give it exactly; otherwise the nearest projected points do.
     public static long VertexTotal, VertexPrecise;
+    // diagnostics: corners left at whole pixels, by texture page and palette
+    public static Dictionary<int, int>? ImpreciseStats = Environment.GetEnvironmentVariable("TND_IMPRECISE_LOG") == "1" ? new() : null;
 
     // when a triangle of the opening's iris mask was last drawn (decoupled rendering keeps the game's own frames
     // while the iris is on screen: the mask's fix relies on them)
     public static long IrisSeen;
+    public static int FanCount; // iris-mask triangles drawn since last read
     // the stable mode's whole pixels while the iris is on screen (also with the decoupled rendering)
     private static readonly bool IrisLegacy = Environment.GetEnvironmentVariable("TND_LEGACY_ANCHORS") == "1";
 
