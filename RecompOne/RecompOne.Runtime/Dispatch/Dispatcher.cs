@@ -327,8 +327,7 @@ public static class Dispatcher
     }
 
     // one function wrapped by a game patch: Around(context, memory, the function itself)
-    public static uint AroundAddr = 0xFFFFFFFFu;
-    public static Action<CpuContext, IMemory, Action<CpuContext, IMemory>>? Around;
+    public static readonly Dictionary<uint, Action<CpuContext, IMemory, Action<CpuContext, IMemory>>> Arounds = new();
 
     public static void Call(CpuContext c, IMemory m, uint addr)
     {
@@ -337,9 +336,9 @@ public static class Dispatcher
         if (_funcMap.TryGetValue(addr, out var fn))
         {
             // a game patch that runs instead of one function (and calls it itself, maybe more than once)
-            if (addr == AroundAddr && Around != null)
+            if (Arounds.Count > 0 && Arounds.TryGetValue(addr, out var around))
             {
-                Around(c, m, fn);
+                around(c, m, fn);
                 return;
             }
             if (FrameProfile.Enabled)

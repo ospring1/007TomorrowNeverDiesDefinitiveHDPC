@@ -17,7 +17,7 @@ public static class NativeGeometry
     private static List<SceneLight> _lights = [];
     private static List<SceneLight> _finishedLights = [];
 
-    private readonly record struct Entry(uint Word, NativeVertex Vertex);
+    internal readonly record struct Entry(uint Word, NativeVertex Vertex);
     private static readonly Dictionary<uint, Entry> Vertices = new();
     private static Dictionary<uint, NativeVertex> _anchors = new();
     private static Dictionary<uint, NativeVertex> _staleAnchors = new();
@@ -310,6 +310,35 @@ public static class NativeGeometry
         }
     }
     
+    // the 3D points the GPU will look up for the frame being drawn, saved and put back around a frame drawn
+    // again in between (decoupled rendering), so the game's own frame keeps its points
+    public sealed class State
+    {
+        internal readonly Dictionary<uint, Entry> Vertices = new();
+        internal readonly Dictionary<uint, NativeVertex> Anchors = new();
+        internal readonly HashSet<uint> Conflicts = [];
+    }
+
+    public static void Save(State into)
+    {
+        into.Vertices.Clear();
+        foreach (var kv in Vertices) into.Vertices[kv.Key] = kv.Value;
+        into.Anchors.Clear();
+        foreach (var kv in _anchors) into.Anchors[kv.Key] = kv.Value;
+        into.Conflicts.Clear();
+        into.Conflicts.UnionWith(_conflicts);
+    }
+
+    public static void Load(State from)
+    {
+        Vertices.Clear();
+        foreach (var kv in from.Vertices) Vertices[kv.Key] = kv.Value;
+        _anchors.Clear();
+        foreach (var kv in from.Anchors) _anchors[kv.Key] = kv.Value;
+        _conflicts.Clear();
+        _conflicts.UnionWith(from.Conflicts);
+    }
+
     public static void Store(uint address, uint word, in NativeVertex vertex)
     {
         if (!Enabled) return;

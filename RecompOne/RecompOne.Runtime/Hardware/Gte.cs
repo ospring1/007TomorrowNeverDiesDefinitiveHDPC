@@ -1154,6 +1154,24 @@ public static class Gte
         }
     }
 
+    // the registers as the program sees them, saved and put back (decoupled rendering draws a frame again in
+    // between and must leave the GTE as the game left it); FIFO/derived data registers are not written back
+    public static void SaveRegisters(uint[] data, uint[] control)
+    {
+        for (var i = 0; i < 32; i++)
+        {
+            data[i] = Read(i);
+            control[i] = ReadControl(i);
+        }
+    }
+
+    public static void LoadRegisters(uint[] data, uint[] control)
+    {
+        for (var i = 0; i < 32; i++) WriteControl(i, control[i]);
+        for (var i = 0; i < 32; i++)
+            if (i is not (15 or 28 or 29 or 31)) Write(i, data[i]);
+    }
+
     public static void WriteControl(int reg, uint val, uint site)
     {
         if (reg <= 4)

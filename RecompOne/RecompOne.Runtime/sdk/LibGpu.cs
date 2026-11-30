@@ -13,15 +13,19 @@ public static class LibGpu
     private static readonly bool OtLog = Environment.GetEnvironmentVariable("RECOMPONE_OT_LOG") == "1";
     private static int _otLogs;
 
-    private static void OtLogLine(string f, CpuContext c)
+    // decoupled rendering watches the game's own drawing calls (name, context, memory)
+    public static Action<string, CpuContext, IMemory>? Observe;
+
+    private static void OtLogLine(string f, CpuContext c, IMemory m)
     {
+        Observe?.Invoke(f, c, m);
         if (OtLog && Dispatch.Dispatcher.LastOverlayName.StartsWith("level") && _otLogs++ < 400)
             Console.WriteLine($"[otlog] {f} a0=0x{c.A0:X8} ra=0x{c.RA:X8} frame={Hardware.Controller.GameFrame}");
     }
 
     public static void DrawOTag(CpuContext c, IMemory m)
     {
-        OtLogLine("DrawOTag", c);
+        OtLogLine("DrawOTag", c, m);
         var gpu = Runtime.Gpu;
         if (gpu == null) return;
 
@@ -85,7 +89,7 @@ public static class LibGpu
 
     public static void PutDrawEnv(CpuContext c, IMemory m)
     {
-        OtLogLine("PutDrawEnv", c);
+        OtLogLine("PutDrawEnv", c, m);
         var gpu = Runtime.Gpu;
         if (gpu == null)
         {
@@ -192,7 +196,7 @@ public static class LibGpu
     
     public static void PutDispEnv(CpuContext c, IMemory m)
     {
-        OtLogLine("PutDispEnv", c);
+        OtLogLine("PutDispEnv", c, m);
         var gpu = Runtime.Gpu;
         if (gpu == null)
         {

@@ -129,6 +129,14 @@ public static unsafe class InputManager
         PollGamepadEvents();
         MenuPad = ReadMenuPad();
         Controller.Connected2 = _pad1 != null || Settings.System.Input[1].Keys.Any;
+        if (PadScript.Active)
+        {
+            // scripted test input: the game gets only the script (no window focus needed)
+            Controller.State = PadScript.State();
+            Controller.State2 = 0xFFFF;
+            Controller.LeftX = Controller.LeftY = Controller.RightX = Controller.RightY = 0x80;
+            return;
+        }
         if (!_gameInput || UiBlocksGame)
         {
             // a menu, popup or settings window in use takes every key and click away from the game

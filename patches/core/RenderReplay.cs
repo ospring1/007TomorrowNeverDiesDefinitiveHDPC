@@ -1,43 +1,438 @@
+using System.Numerics;
 using RecompOne.Runtime.Context;
 using RecompOne.Runtime.Dispatch;
 using RecompOne.Runtime.Memory;
+using RecompOne.Runtime.Sdk;
+using InterpCore = RecompOne.Runtime.Interp.Interp;
 
 namespace TomorrowNeverDies;
 
-// Decoupled rendering (work in progress). The mission's frame function (level05: 0x8002DA2C) runs the game
-// logic, waits for the vertical blank, then draws everything in one call (level05: 0x8002E5C0). The plan is to
-// run that drawing call again for every displayed frame between two logic frames, with the camera interpolated,
-// on a copy of the memory, so the game itself draws the in-between views (nothing guessed).
+// Decoupled rendering (TND_RENDER_REPLAY=1). The mission's frame function (level05: 0x8002DA2C) runs the game
+// logic, waits for the vertical blank, then draws everything in one call (level05: 0x8002E5C0) into the
+// ordering table that the vertical-blank callback sends to the GPU next frame. The game logic stays at its 20
+// frames a second; for every displayed frame in between, that drawing call runs again on a copy of the
+// game's memory with the camera interpolated between the previous logic frame and this one, so the game itself
+// draws every in-between view (nothing reprojected or guessed). Its list is sent to the GPU right away into a
+// frame recorded apart (InterpBackend.BeginSide/EndSide), with the draw environment the game uses for that
+// buffer; then the memory, CPU, GTE and the GPU's 3D points are put back exactly as the game's own drawing left
+// them. The in-between frames are shown between the game's previous frame and this one (Interp.Replay).
 //
-// TND_CAM_TEST=dx (diagnostics): moves the camera view (0x80115C4C: view point and reference point) dx units
-// to the side right before the drawing call: tells whether the drawing reads the camera from there.
+// TND_CAM_TEST=dx / TND_CAM_LOG=1 (diagnostics): moves the camera view before the drawing / logs the camera.
 public static class RenderReplay
 {
     private const uint RenderLevel05 = 0x8002E5C0u;
+    private const uint CallbackRa = 0x80025B74u; // the vertical-blank callback's DrawOTag (the mission's own list)
     private const uint ViewLevel05 = 0x80115C4Cu;
 
+    private static readonly bool Enabled = Environment.GetEnvironmentVariable("TND_RENDER_REPLAY") == "1";
     private static readonly int CamTest = int.TryParse(Environment.GetEnvironmentVariable("TND_CAM_TEST"), out var d) ? d : 0;
-    private static readonly bool CamLog = Environment.GetEnvironmentVariable("TND_CAM_LOG") == "1";
-    private static int _logs;
+    private static readonly bool CamLog = Environment.GetEnvironmentVariable("TND_CAM_LOG") is { Length: > 0 };
+    private static readonly uint CamLogFrom = Environment.GetEnvironmentVariable("TND_CAM_LOG") is { Length: > 2 } r ? Convert.ToUInt32(r.Split('-')[0], 16) : 0x800EA640u;
+    private static readonly uint CamLogTo = Environment.GetEnvironmentVariable("TND_CAM_LOG") is { Length: > 2 } r2 ? Convert.ToUInt32(r2.Split('-')[1], 16) : 0x800EA700u;
+    private static readonly bool Log = Environment.GetEnvironmentVariable("TND_REPLAY_LOG") == "1";
+    private static int _logs, _diffLogs, _snapFrames, _errors;
+    private static readonly bool Generic = Environment.GetEnvironmentVariable("TND_REPLAY_GENERIC") is { Length: > 0 };
+    private static readonly int LerpFrom = Environment.GetEnvironmentVariable("TND_REPLAY_GENERIC") is { Length: > 2 } g ? Convert.ToInt32(g.Split('-')[0], 16) & 0x1FFFFF : 0x11E000;
+    private static readonly int LerpTo = Environment.GetEnvironmentVariable("TND_REPLAY_GENERIC") is { Length: > 2 } g2 ? Convert.ToInt32(g2.Split('-')[1], 16) & 0x1FFFFF : 0x123000;
+
+    // game data between 0x800C0000 and 0x80140000 that changed by a little: whole words (positions) and
+    // halves (angles, 16-bit coordinates)
+    private static void FindLerps(byte[] a, byte[] b, List<(int, int, int, bool)> into)
+    {
+        // the object records (level05 0x8011E000..0x80123000): positions kept relative to the player, 16-bit
+        for (var o = LerpFrom; o < LerpTo; o += 4)
+        {
+            int va = BitConverter.ToInt32(a, o), vb = BitConverter.ToInt32(b, o);
+            if (va == vb) continue;
+            var d = (long)vb - va;
+            // (halves are left alone: the low half of a pointer moving a little looks just like an angle)
+            if (Math.Abs(d) <= 2048 && va >= 0 && va < 0x10000 && vb >= 0 && vb < 0x10000) into.Add((o, va, vb, false));
+        }
+    }
+    private static readonly string? SnapDump = Environment.GetEnvironmentVariable("TND_REPLAY_SNAPDUMP");
+    private static readonly bool Diff = Environment.GetEnvironmentVariable("TND_REPLAY_DIFF") == "1";
+
+    private const uint WaitLevel05 = 0x80025DB0u; // the drawing's wait for the callback (the idle time used)
 
     public static void Register()
     {
-        if (CamTest == 0 && !CamLog) return;
-        Dispatcher.AroundAddr = RenderLevel05;
-        Dispatcher.Around = Draw;
+        if (!Enabled && CamTest == 0 && !CamLog) return;
+        Dispatcher.Arounds[RenderLevel05] = Draw;
+        if (!Enabled) return;
+        Dispatcher.Arounds[WaitLevel05] = Wait;
+        LibGpu.Observe = Observe;
+        InterpCore.Replay = true;
     }
+
+    // ---- what the game's own vertical-blank callback does: the draw environment used for each list ----
+    private const int EnvSize = 0x5C;
+    private static uint _envAddr;
+    private static readonly byte[] _pendingEnv = new byte[EnvSize];
+    private static readonly Dictionary<uint, byte[]> EnvFor = new();
+    private static uint _lastOt, _prevOt;
+    private static bool _replaying;
+
+    private static void Observe(string call, CpuContext c, IMemory m)
+    {
+        if (_replaying || Dispatcher.LastOverlayName != "level05") return;
+        if (call == "PutDrawEnv")
+        {
+            _envAddr = c.A0;
+            for (var i = 0; i < EnvSize; i++) _pendingEnv[i] = m.ReadU8(c.A0 + (uint)i);
+        }
+        else if (call == "DrawOTag" && c.RA == CallbackRa && _envAddr != 0)
+        {
+            if (!EnvFor.TryGetValue(c.A0, out var env)) EnvFor[c.A0] = env = new byte[EnvSize];
+            _pendingEnv.CopyTo(env, 0);
+            if (c.A0 != _lastOt)
+            {
+                _prevOt = _lastOt;
+                _lastOt = c.A0;
+            }
+        }
+    }
+
+    // ---- a frame's state right before its drawing (its in-between views start from it); two of them: the
+    // pending frame's views are drawn during the next frame's drawing ----
+    private sealed class Snapshot
+    {
+        public byte[] Ram = [], Scratch = [];
+        public readonly CpuContext Ctx = new();
+        public readonly uint[] GteData = new uint[32], GteCtl = new uint[32];
+        public readonly RecompOne.Runtime.Hle.NativeGeometry.State Points = new();
+        public readonly CameraState From = new(), To = new();
+        public int Steps;
+        public bool HasRam;
+        // the values that changed a little since the previous frame (positions, angles): interpolated too
+        public readonly List<(int Off, int From, int To, bool Half)> Lerps = [];
+        public uint Ot;
+    }
+
+    private static readonly Snapshot[] Snaps = [new(), new()];
+    private static int _slot;
+    private static Snapshot? _pendingSnap;
+
+    // the state at the moment the views are drawn (put back afterwards)
+    private static byte[] _ramNow = [], _spNow = [];
+    private static readonly CpuContext CtxNow = new(), CtxCall = new();
+    private static readonly uint[] GteDataNow = new uint[32], GteCtlNow = new uint[32];
+    private static readonly RecompOne.Runtime.Hle.NativeGeometry.State PointsNow = new();
+
+    // ---- the camera, as the drawing reads it ----
+    private static readonly CameraState CamPrev = new(), CamNow = new();
+    private static bool _hasPrev;
+    private static Action<CpuContext, IMemory>? _render;
+    private static long _lastWait;
+    private static int _waitLogs;
 
     private static void Draw(CpuContext c, IMemory m, Action<CpuContext, IMemory> render)
     {
-        if (Dispatcher.LastOverlayName != "level05")
+        if (Dispatcher.LastOverlayName != "level05" || m is not PSMemory mem)
         {
             render(c, m);
             return;
         }
+        if (!Enabled)
+        {
+            Diagnostics(c, m, render);
+            return;
+        }
+        if (_replaying)
+        {
+            render(c, m);
+            return;
+        }
+
+        var backend = InterpCore.Backend;
+        var steps = InterpCore.Enabled ? Math.Clamp((int)Math.Round(InterpCore.EffectiveTarget / 20.0), 1, 16) : 1;
+        CamNow.Read(m);
+        // the list this drawing fills: the callback sends the previous list during this drawing's wait, so the
+        // last one it sent is the one before that, in this drawing's buffer
+        var ot = _lastOt;
+        var canReplay = steps > 1 && _hasPrev && backend != null && ot != 0 && EnvFor.ContainsKey(ot) && _envAddr != 0;
+        var snap = Snaps[_slot];
+        if (canReplay)
+        {
+            if (snap.Ram.Length != mem.RamSize)
+            {
+                snap.Ram = new byte[mem.RamSize];
+                snap.Scratch = new byte[mem.ScratchpadSize];
+            }
+            if (_ramNow.Length != mem.RamSize)
+            {
+                _ramNow = new byte[mem.RamSize];
+                _spNow = new byte[mem.ScratchpadSize];
+            }
+            mem.SaveRam(snap.Ram);
+            snap.Lerps.Clear();
+            var prevSnap = Snaps[_slot ^ 1];
+            if (Generic && prevSnap.HasRam && prevSnap.Ram.Length == snap.Ram.Length) FindLerps(prevSnap.Ram, snap.Ram, snap.Lerps);
+            snap.HasRam = true;
+            mem.SaveScratchpad(snap.Scratch);
+            snap.Ctx.CopyFrom(c);
+            RecompOne.Runtime.Gte.SaveRegisters(snap.GteData, snap.GteCtl);
+        }
+
+        if (Diff && canReplay && _diffLogs++ % 40 == 20 && Snaps[_slot ^ 1].Ram.Length == snap.Ram.Length)
+        {
+            // which values changed between the previous frame's and this frame's state, by a little
+            var a = Snaps[_slot ^ 1].Ram;
+            var b = snap.Ram;
+            var sb = new System.Text.StringBuilder("[replaydiff]");
+            var n = 0;
+            for (var o = 0x0E0000; o < 0x140000 && n < 160; o += 4)
+            {
+                int va = BitConverter.ToInt32(a, o), vb = BitConverter.ToInt32(b, o);
+                if (va == vb) continue;
+                var d = (long)vb - va;
+                if (Math.Abs(d) > 4000 || Math.Abs(va) > 0x00800000) continue;
+                sb.Append($" {0x80000000u | (uint)o:X8}:{va}>{vb}");
+                n++;
+            }
+            Console.WriteLine(sb.ToString());
+        }
+
+        if (SnapDump != null && canReplay && ++_snapFrames is >= 300 and < 303)
+            File.WriteAllBytes(Path.Combine(SnapDump, $"snap{_snapFrames - 300}.bin"), snap.Ram);
+
+        // the game's own frame (the previous frame's views are drawn during its wait)
+        _render = render;
+        render(c, m);
+        _pendingSnap = null; // not drawn during this frame's wait: too late now
+
+        if (canReplay)
+        {
+            RecompOne.Runtime.Hle.NativeGeometry.Save(snap.Points);
+            snap.From.CopyFrom(CamPrev);
+            snap.To.CopyFrom(CamNow);
+            snap.Steps = steps;
+            snap.Ot = ot;
+            _pendingSnap = snap;
+            _slot ^= 1;
+        }
+        CamPrev.CopyFrom(CamNow);
+        _hasPrev = true;
+    }
+
+    // The next frame's drawing waits here for the vertical-blank callback: idle time, used to draw the pending
+    // frame's in-between views (on a copy of the state it had right before its drawing), then the state is put
+    // back and the wait goes on.
+    private static void Wait(CpuContext c, IMemory m, Action<CpuContext, IMemory> wait)
+    {
+        var w0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (_pendingSnap is { } snap && !_replaying && m is PSMemory mem && _render != null)
+        {
+            _pendingSnap = null;
+            Burst(c, mem, snap);
+        }
+        var w1 = System.Diagnostics.Stopwatch.GetTimestamp();
+        wait(c, m);
+        if (Log && !_replaying)
+        {
+            var w2 = System.Diagnostics.Stopwatch.GetTimestamp();
+            double Ms(long ticks) => ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            if (_waitLogs++ % 20 == 0) Console.WriteLine($"[budget] frame={Ms(w0 - _lastWait):F1}ms burst={Ms(w1 - w0):F1} wait={Ms(w2 - w1):F1}");
+            _lastWait = w0;
+        }
+    }
+
+    private static void Burst(CpuContext c, PSMemory mem, Snapshot snap)
+    {
+        var backend = InterpCore.Backend;
+        if (backend == null || !EnvFor.TryGetValue(snap.Ot, out var env)) return;
+        IMemory m = mem;
+        int clipX = (short)(env[0] | env[1] << 8), clipY = (short)(env[2] | env[3] << 8);
+
+        mem.SaveRam(_ramNow);
+        mem.SaveScratchpad(_spNow);
+        CtxNow.CopyFrom(c);
+        RecompOne.Runtime.Gte.SaveRegisters(GteDataNow, GteCtlNow);
+        RecompOne.Runtime.Hle.NativeGeometry.Save(PointsNow);
+
+        _replaying = true;
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        long renderTicks = 0, emitTicks = 0;
+        try
+        {
+            for (var k = 1; k <= snap.Steps; k++)
+            {
+                var t = k / (double)snap.Steps;
+                mem.LoadRam(snap.Ram);
+                mem.LoadScratchpad(snap.Scratch);
+                c.CopyFrom(snap.Ctx);
+                RecompOne.Runtime.Gte.LoadRegisters(snap.GteData, snap.GteCtl);
+                RecompOne.Runtime.Hle.NativeGeometry.Load(snap.Points);
+                foreach (var (off, from, to, half) in snap.Lerps)
+                {
+                    var v = from + (int)Math.Round((to - from) * t);
+                    if (half) m.WriteU16(0x80000000u + (uint)off, (ushort)v);
+                    else m.WriteU32(0x80000000u + (uint)off, (uint)v);
+                }
+                CameraState.Write(m, snap.From, snap.To, (float)t);
+
+                // the drawing first waits (0x80025DB0) until the vertical-blank callback has sent the previous
+                // list (flag [0x800E2158]+0x138): on the copy there is nothing to wait for
+                var game = m.ReadU32(0x800E2158u);
+                if ((game & 0x1FFFFFFFu) < 0x00200000u) m.WriteU8(game + 0x138u, 0);
+                var r0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                try
+                {
+                    _render!(c, m);
+                }
+                catch (Exception e)
+                {
+                    // an in-between view must never take the game down: this frame keeps its own view only
+                    if (_errors++ < 5) Console.WriteLine($"[replay] view {k}/{snap.Steps} failed: {e.GetType().Name}: {e.Message}");
+                    break;
+                }
+                var r1 = System.Diagnostics.Stopwatch.GetTimestamp();
+                renderTicks += r1 - r0;
+
+                if (!backend.BeginSide()) continue;
+                for (var i = 0; i < EnvSize; i++) m.WriteU8(_envAddr + (uint)i, env[i]);
+                CtxCall.CopyFrom(c);
+                CtxCall.A0 = _envAddr;
+                LibGpu.PutDrawEnv(CtxCall, m);
+                CtxCall.A0 = snap.Ot;
+                LibGpu.DrawOTag(CtxCall, m);
+                backend.EndSide(t, clipX, clipY);
+                emitTicks += System.Diagnostics.Stopwatch.GetTimestamp() - r1;
+            }
+        }
+        finally
+        {
+            _replaying = false;
+            mem.LoadRam(_ramNow);
+            mem.LoadScratchpad(_spNow);
+            c.CopyFrom(CtxNow);
+            RecompOne.Runtime.Gte.LoadRegisters(GteDataNow, GteCtlNow);
+            RecompOne.Runtime.Hle.NativeGeometry.Load(PointsNow);
+        }
+        if (Log && _logs++ % 40 == 0)
+        {
+            double Ms(long ticks) => ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            Console.WriteLine($"[replay] burst={Ms(System.Diagnostics.Stopwatch.GetTimestamp() - started):F1}ms render={Ms(renderTicks):F1} emit={Ms(emitTicks):F1} steps={snap.Steps} " +
+                              $"ot=0x{snap.Ot:X8} yaw {snap.From.Yaw}->{snap.To.Yaw} queued={InterpCore.SidesQueued} shown={InterpCore.SidesShown} real={InterpCore.RealShown}");
+        }
+    }
+    // The camera the drawing reads: the camera coordinate system (GsCOORDINATE2 0x800EA678: matrix +4, position
+    // +0x18, cached world matrix +0x24/+0x38), its base angles (0x800EA6C8/CA/CC), the final camera matrix the
+    // terrain and objects are projected with (0x800EB3EC: matrix, translation +0x14) and the aim state the sky
+    // follows (0x80115CB8 yaw, 0x80115CC4 pitch).
+    private sealed class CameraState
+    {
+        // TND_REPLAY_CAM bits (tests): 1 = 0x800EA220 matrix/position, 2 = 0x800EA26C/26E angles, 4 = the values next to the camera, 8 = the aim state
+        private static readonly int Bits = int.TryParse(Environment.GetEnvironmentVariable("TND_REPLAY_CAM"), out var cb) ? cb : 0;
+        private static readonly uint[] Matrices = (Bits & 1) != 0 ? [0x800EA67Cu, 0x800EA69Cu, 0x800EB3ECu, 0x800EA220u] : [0x800EA67Cu, 0x800EA69Cu, 0x800EB3ECu];
+        private static readonly uint[] Positions = (Bits & 1) != 0 ? [0x800EA690u, 0x800EA6B0u, 0x800EB400u, 0x800EA234u] : [0x800EA690u, 0x800EA6B0u, 0x800EB400u];
+        private static readonly uint[] Angles16 = [0x800EA6C8u, 0x800EA6CAu, 0x800EA6CCu, .. ((Bits & 4) != 0 ? new[] { 0x800EA658u, 0x800EA65Au } : []), .. ((Bits & 2) != 0 ? new[] { 0x800EA26Cu, 0x800EA26Eu } : [])];
+        private static readonly uint[] Angles32 = (Bits & 8) != 0 ? [0x80115CB8u, 0x80115CC4u] : [];
+        // the camera's other per-frame values next to it (positions, follow distances): plain numbers
+        // + the player's position (0x80117854 x/y/z and its copy at 0x8011798C..0x8011799C): the camera follows it
+        private static readonly uint[] Values32 = [0x80117854u, 0x80117858u, 0x8011785Cu, 0x8011798Cu, 0x80117990u, 0x80117994u, 0x80117998u, 0x8011799Cu,
+            .. ((Bits & 4) != 0 ? new[] { 0x800EA64Cu, 0x800EA650u, 0x800EA654u, 0x800EA660u, 0x800EA664u } : [])];
+
+        private readonly short[][] _m = [new short[9], new short[9], new short[9], new short[9]];
+        private readonly int[][] _p = [new int[3], new int[3], new int[3], new int[3]];
+        private readonly short[] _a16 = new short[7];
+        private readonly int[] _v32 = new int[16];
+        private readonly int[] _a32 = new int[2];
+        public int Yaw => _a16[1];
+
+        public void Read(IMemory m)
+        {
+            for (var b = 0; b < Matrices.Length; b++)
+            for (var i = 0; i < 9; i++) _m[b][i] = (short)m.ReadU16(Matrices[b] + (uint)i * 2u);
+            for (var b = 0; b < Positions.Length; b++)
+            for (var i = 0; i < 3; i++) _p[b][i] = (int)m.ReadU32(Positions[b] + (uint)i * 4u);
+            for (var i = 0; i < Angles16.Length; i++) _a16[i] = (short)m.ReadU16(Angles16[i]);
+            for (var i = 0; i < Values32.Length; i++) _v32[i] = (int)m.ReadU32(Values32[i]);
+            for (var i = 0; i < Angles32.Length; i++) _a32[i] = (int)m.ReadU32(Angles32[i]);
+        }
+
+        public void CopyFrom(CameraState o)
+        {
+            for (var b = 0; b < _m.Length; b++)
+            {
+                o._m[b].CopyTo(_m[b], 0);
+                o._p[b].CopyTo(_p[b], 0);
+            }
+            o._a16.CopyTo(_a16, 0);
+            o._v32.CopyTo(_v32, 0);
+            o._a32.CopyTo(_a32, 0);
+        }
+
+        public static void Write(IMemory m, CameraState a, CameraState b, float t)
+        {
+            for (var k = 0; k < Matrices.Length; k++)
+            {
+                var r = Slerp(a._m[k], b._m[k], t);
+                for (var i = 0; i < 9; i++) m.WriteU16(Matrices[k] + (uint)i * 2u, (ushort)r[i]);
+            }
+            for (var k = 0; k < Positions.Length; k++)
+            for (var i = 0; i < 3; i++)
+                m.WriteU32(Positions[k] + (uint)i * 4u, (uint)(int)Math.Round(a._p[k][i] + (b._p[k][i] - a._p[k][i]) * (double)t));
+            for (var i = 0; i < Angles16.Length; i++) m.WriteU16(Angles16[i], (ushort)Angle(a._a16[i], b._a16[i], t));
+            for (var i = 0; i < Values32.Length; i++) m.WriteU32(Values32[i], (uint)(int)Math.Round(a._v32[i] + (b._v32[i] - a._v32[i]) * (double)t));
+            for (var i = 0; i < Angles32.Length; i++) m.WriteU32(Angles32[i], (uint)Angle(a._a32[i], b._a32[i], t));
+        }
+
+        // angles of 4096 per turn: the short way round
+        private static int Angle(int a, int b, float t)
+        {
+            var d = ((b - a) % 4096 + 4096 + 2048) % 4096 - 2048;
+            return a + (int)MathF.Round(d * t);
+        }
+
+        // rotation matrices (4096 = 1.0, any row scale kept) interpolated as rotations
+        private static short[] Slerp(short[] a, short[] b, float t)
+        {
+            var res = new short[9];
+            Span<float> sa = stackalloc float[3], sb = stackalloc float[3];
+            var qa = ToQuat(a, sa);
+            var qb = ToQuat(b, sb);
+            if (!float.IsFinite(qa.W) || !float.IsFinite(qb.W))
+            {
+                for (var i = 0; i < 9; i++) res[i] = (short)MathF.Round(a[i] + (b[i] - a[i]) * t);
+                return res;
+            }
+            var q = Quaternion.Slerp(qa, qb, t);
+            var r = Matrix4x4.CreateFromQuaternion(q);
+            float[] rows = [r.M11, r.M12, r.M13, r.M21, r.M22, r.M23, r.M31, r.M32, r.M33];
+            for (var row = 0; row < 3; row++)
+            {
+                var s = sa[row] + (sb[row] - sa[row]) * t;
+                for (var col = 0; col < 3; col++) res[row * 3 + col] = (short)Math.Clamp(MathF.Round(rows[row * 3 + col] * s), -32768f, 32767f);
+            }
+            return res;
+        }
+
+        private static Quaternion ToQuat(short[] m, Span<float> scale)
+        {
+            var f = new float[9];
+            for (var row = 0; row < 3; row++)
+            {
+                var len = MathF.Sqrt(m[row * 3] * (float)m[row * 3] + m[row * 3 + 1] * (float)m[row * 3 + 1] + m[row * 3 + 2] * (float)m[row * 3 + 2]);
+                scale[row] = len;
+                if (len < 1f) return new Quaternion(float.NaN, 0, 0, float.NaN);
+                for (var col = 0; col < 3; col++) f[row * 3 + col] = m[row * 3 + col] / len;
+            }
+            var mat = new Matrix4x4(f[0], f[1], f[2], 0, f[3], f[4], f[5], 0, f[6], f[7], f[8], 0, 0, 0, 0, 1);
+            return Quaternion.Normalize(Quaternion.CreateFromRotationMatrix(mat));
+        }
+    }
+
+    private static string Probe(IMemory m) =>
+        $"coord=({(short)m.ReadU16(0x800EA67Cu)},{(short)m.ReadU16(0x800EA680u)}) t=({(int)m.ReadU32(0x800EA690u)},{(int)m.ReadU32(0x800EA698u)}) " +
+        $"workm=({(short)m.ReadU16(0x800EA69Cu)},{(short)m.ReadU16(0x800EA6A0u)}) cam=({(short)m.ReadU16(0x800EB3ECu)},{(short)m.ReadU16(0x800EB3F0u)}) " +
+        $"camT=({(int)m.ReadU32(0x800EB400u)},{(int)m.ReadU32(0x800EB408u)}) yaw={(short)m.ReadU16(0x800EA6CAu)} flg={(int)m.ReadU32(0x800EA678u)}";
+
+    private static void Diagnostics(CpuContext c, IMemory m, Action<CpuContext, IMemory> render)
+    {
         if (CamLog)
         {
             var sb = new System.Text.StringBuilder("[camlog]");
-            for (var a = 0x800EA640u; a < 0x800EA700u; a += 2) sb.Append(a % 16 == 0 ? $" |{a & 0xFFF:X3} " : " ").Append((short)m.ReadU16(a));
+            for (var a = CamLogFrom; a < CamLogTo; a += 2) sb.Append(a % 16 == 0 ? $" |{a & 0xFFF:X3} " : " ").Append((short)m.ReadU16(a));
             Console.WriteLine(sb.ToString());
             render(c, m);
             return;

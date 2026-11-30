@@ -23,7 +23,7 @@ internal static class FrameProfile
     {
         public uint Addr;
         public int Nth;
-        public long Calls, Gte, Writes;
+        public long Calls, Gte, Writes, Ticks;
         public readonly HashSet<uint> Pages = [];
         public int FirstOrder = int.MaxValue;
     }
@@ -39,6 +39,8 @@ internal static class FrameProfile
     private static bool _done;
 
     private static long _lastFrame = -1;
+    private static long _curStart;
+    private static bool _sawMain;
 
     public static void Enter(uint addr)
     {
@@ -50,7 +52,9 @@ internal static class FrameProfile
             _lastFrame = gf;
             _nth.Clear();
             _order = 0;
-            if (_mainDepth >= 0 && Dispatcher.LastOverlayName.StartsWith("level"))
+            var saw = _sawMain;
+            _sawMain = false;
+            if ((_mainDepth >= 0 || saw) && Dispatcher.LastOverlayName.StartsWith("level"))
             {
                 // the opening first (not measured), then 120 frames of play
                 if (++_frames == 250) { _steps.Clear(); _gpuPages.Clear(); }
@@ -60,6 +64,7 @@ internal static class FrameProfile
         if (addr == Main && _mainDepth < 0)
         {
             _mainDepth = _depth;
+            _sawMain = true;
             _order = 0;
             _nth.Clear();
         }
@@ -71,6 +76,7 @@ internal static class FrameProfile
             s.Calls++;
             s.FirstOrder = Math.Min(s.FirstOrder, _order++);
             _cur = s;
+            _curStart = System.Diagnostics.Stopwatch.GetTimestamp();
         }
         _depth++;
     }
@@ -79,7 +85,11 @@ internal static class FrameProfile
     {
         if (_done) return;
         _depth--;
-        if (_mainDepth >= 0 && _depth == _mainDepth + 1) _cur = null;
+        if (_mainDepth >= 0 && _depth == _mainDepth + 1 && _cur != null)
+        {
+            _cur.Ticks += System.Diagnostics.Stopwatch.GetTimestamp() - _curStart;
+            _cur = null;
+        }
         if (addr == Main && _depth == _mainDepth)
         {
             _mainDepth = -1;
@@ -116,7 +126,7 @@ internal static class FrameProfile
         {
             var gpu = s.Pages.Count(p => _gpuPages.Contains(p));
             var state = s.Pages.Where(p => !_gpuPages.Contains(p)).OrderBy(p => p).Take(6).Select(p => $"{0x80000000u | (p << 10):X8}");
-            Console.WriteLine($"[profile] 0x{s.Addr:X8}#{s.Nth} calls={s.Calls / (double)_frames:F2} gte={s.Gte / (double)_frames:F0} " +
+            Console.WriteLine($"[profile] 0x{s.Addr:X8}#{s.Nth} calls={s.Calls / (double)_frames:F2} ms={s.Ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / _frames:F2} gte={s.Gte / (double)_frames:F0} " +
                               $"writes={s.Writes / (double)_frames:F0} pages gpu={gpu} state={s.Pages.Count - gpu} [{string.Join(" ", state)}]");
         }
     }

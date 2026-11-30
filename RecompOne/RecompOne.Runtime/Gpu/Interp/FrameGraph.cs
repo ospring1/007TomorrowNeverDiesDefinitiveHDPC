@@ -124,6 +124,10 @@ internal sealed class FrameGraph
     
     public double Time;
 
+    // a frame the game drew again for an in-between moment (decoupled rendering)
+    public bool Side;
+    public bool Hidden;
+
     // vblank clock when the frame got published
     public double Arrival;
 
@@ -144,6 +148,8 @@ internal sealed class FrameGraph
     
     public void Clear()
     {
+        Side = false;
+        Hidden = false;
         HasCamera = false;
         HasView = false;
         Ops.Clear();

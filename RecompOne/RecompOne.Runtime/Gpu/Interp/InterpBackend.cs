@@ -401,6 +401,22 @@ public sealed class InterpBackend : IGpuBackend
         lock (_gate)
         {
             _ready.Enqueue(_recording);
+            // the frames the game drew again after drawing its next frame belong between this one and that
+            // next one: queued right after, at their fraction of the frame interval
+            if (!double.IsNaN(_lastRealTime))
+            {
+                var span = _recording.Time - _lastRealTime;
+                if (span > 0.5 && span < 8) _lastSpan = span;
+            }
+            _lastRealTime = _recording.Time;
+            foreach (var (side, frac) in _sidesPending)
+            {
+                side.Time = _recording.Time + frac * _lastSpan;
+                side.Arrival = _recording.Arrival;
+                Interp.SidesQueued++;
+                _ready.Enqueue(side);
+            }
+            _sidesPending.Clear();
             _recording = _free.Count > 0 ? _free.Pop() : new FrameGraph();
             _recording.Clear();
             _groups.Clear();
@@ -411,6 +427,58 @@ public sealed class InterpBackend : IGpuBackend
         _hasEntryEnv = _hasEnv;
     }
     
+    // ---- decoupled rendering: a frame the game drew again, recorded apart from the frame being recorded ----
+    private FrameGraph? _stash;
+    private long _lastSideTicks;
+    private readonly Dictionary<int, int> _stashGroups = new();
+    private readonly HashSet<(int Group, uint Material)> _stashMaterials = [];
+    private readonly List<(FrameGraph Graph, double Frac)> _sidesPending = [];
+    private double _lastRealTime = double.NaN, _lastSpan = 3.0;
+    private static readonly double SideLag = double.TryParse(Environment.GetEnvironmentVariable("RECOMPONE_SIDE_LAG"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var sl) ? sl : 0.0;
+
+    public bool BeginSide()
+    {
+        if (!_active || _stash != null) return false;
+        _stash = _recording;
+        _stashGroups.Clear();
+        foreach (var kv in _groups) _stashGroups[kv.Key] = kv.Value;
+        _stashMaterials.Clear();
+        _stashMaterials.UnionWith(_materials);
+        lock (_gate) _recording = _free.Count > 0 ? _free.Pop() : new FrameGraph();
+        _recording.Clear();
+        _groups.Clear();
+        _materials.Clear();
+        return true;
+    }
+
+    // frac: where between the game's last published frame and its next one this frame is shown; the display
+    // is the area the frame was drawn in
+    public void EndSide(double frac, int displayX, int displayY)
+    {
+        if (_stash == null) return;
+        var graph = _recording;
+        graph.Side = true;
+        Classify(graph);
+        Target(graph);
+        if (Runtime.Gpu is { } gpu)
+        {
+            graph.HasDisplay = true;
+            graph.Display = new DisplayState(displayX, displayY, gpu.DisplayWidth, gpu.DisplayHeight, gpu.Display24Bit, true);
+        }
+        // shown between the game's last published frame and the next one
+        // (the game's frame published last is the one before the frame these views lead to)
+        graph.Time = (double.IsNaN(_lastRealTime) ? Now() : _lastRealTime) + (SideLag + frac) * _lastSpan;
+        graph.Arrival = Now();
+        lock (_gate) _ready.Enqueue(graph);
+        Interp.SidesQueued++;
+        _recording = _stash;
+        _stash = null;
+        _groups.Clear();
+        foreach (var kv in _stashGroups) _groups[kv.Key] = kv.Value;
+        _materials.Clear();
+        _materials.UnionWith(_stashMaterials);
+    }
+
     public void NoteSwap()
     {
         if (!_active) return;
@@ -643,7 +711,17 @@ public sealed class InterpBackend : IGpuBackend
             while (keep + 1 < _timeline.Count && _timeline[keep + 1].Time <= time) keep++;
             CatchUp(keep);
             Retire(keep);
-            
+
+            // decoupled rendering: every frame is a frame the game drew; the newest one due is shown as it is
+            if (Interp.Replay)
+            {
+                if (_timeline[0].Hidden) return false; // the game's own frame: the view drawn for it is on screen
+                if (PresentLog && _presentLogs++ < 400000) Console.WriteLine($"[rpresent] t={time:F2} shown={_timeline[0].Time:F2} side={_timeline[0].Side} tl={_timeline.Count} next={(_timeline.Count > 1 ? _timeline[1].Time : -1):F2} delay={Delay:F2}");
+                var shownNow = Show(_timeline[0], null, 1f, ref fresh);
+                if (shownNow) { if (_timeline[0].Side) Interp.SidesShown++; else Interp.RealShown++; }
+                return shownNow;
+            }
+
             if (_timeline.Count == 1)
             {
                 if (time > _timeline[0].Time && _held != _timeline[0])
@@ -773,6 +851,18 @@ public sealed class InterpBackend : IGpuBackend
     
     private void Admit(FrameGraph graph)
     {
+        // decoupled rendering: while the game draws the views itself, its own frames are not shown (the last view
+        // of each frame is drawn at that frame's camera)
+        if (!graph.Side && Interp.Replay && Environment.TickCount64 - _lastSideTicks < 500) graph.Hidden = true;
+        if (graph.Side)
+        {
+            _lastSideTicks = Environment.TickCount64;
+            // in time order (they arrive after the game's frame they follow)
+            var at = _timeline.Count;
+            while (at > 0 && _timeline[at - 1].Time > graph.Time) at--;
+            _timeline.Insert(at, graph);
+            return;
+        }
         Stats.Acquired++;
         if (_lastAdmitted >= 0.0)
         {
@@ -797,6 +887,11 @@ public sealed class InterpBackend : IGpuBackend
             Stats.Pair((int)Math.Round(interval), Delay);
         }
         _lastAdmitted = graph.Time;
+        if (graph.Hidden)
+        {
+            _free.Push(graph); // its view was drawn as the last in-between frame
+            return;
+        }
         _timeline.Add(graph);
     }
     

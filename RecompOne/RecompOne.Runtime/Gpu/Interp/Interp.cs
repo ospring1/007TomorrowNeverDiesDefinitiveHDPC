@@ -28,6 +28,11 @@ public static class Interp
 
     public static double PresentAt { get; set; } = double.NaN;
 
+    // decoupled rendering: the game draws the in-between frames itself; they are shown as they are (no
+    // interpolation or reprojection), each at its time
+    public static bool Replay { get; set; }
+    public static long SidesQueued, SidesShown, RealShown;
+
     public static int TargetFps { get; private set; }
 
     public static bool Requested => TargetFps != Native;
