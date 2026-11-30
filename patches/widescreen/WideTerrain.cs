@@ -143,17 +143,17 @@ public static class WideTerrain
     // A quad with every corner outside even the widened screen can still cross it (large ground quads near
     // the camera); the game only tests its edges against the 4:3 screen. Such a quad is drawn (code 0) when
     // all corners are in front of the camera and its box crosses the widened screen.
-    // a corner right at the camera saturates the GTE's screen coordinate at +-1024: the box then says nothing
-    // about where the quad is (the renderer draws it from its 3D corners, across a screen corner), so it is kept
-    // (the black wedge in a bottom corner while turning). TND_TERRAIN_SATURATED_CULL=1 tests the box anyway.
-    private static readonly bool CullSaturated = Environment.GetEnvironmentVariable("TND_TERRAIN_SATURATED_CULL") == "1";
+    // TND_TERRAIN_KEEP_SATURATED=1 (test, off): a quad with a corner whose screen coordinate saturated at +-1024
+    // is kept whatever its box says. It thinned the black wedge in a bottom corner while turning, but also
+    // brought back quads the game drops for other reasons (a dark quad on the ground at the mission start)
+    private static readonly bool KeepSaturated = Environment.GetEnvironmentVariable("TND_TERRAIN_KEEP_SATURATED") == "1";
 
     // TND_NEAR_CULL_LOG=1 (diagnostics): quads close to the camera dropped by the box test
     private static readonly bool NearLog = Environment.GetEnvironmentVariable("TND_NEAR_CULL_LOG") == "1";
-    private static int _nearLogs, _behindLogs;
+    private static int _nearLogs, _behindLogs, _satLogs;
 
     private static bool Saturated(int minX, int maxX, int minY, int maxY) =>
-        !CullSaturated && (minX <= -1024 || maxX >= 1023 || minY <= -1024 || maxY >= 1023);
+        KeepSaturated && (minX <= -1024 || maxX >= 1023 || minY <= -1024 || maxY >= 1023);
 
     public static void QuadBefore(CpuContext c, IMemory m)
     {
@@ -210,6 +210,9 @@ public static class WideTerrain
             return;
         }
         if (maxX - minX > 2048 || maxY - minY > 2048) return;
+        if (NearLog && Saturated(minX, maxX, minY, maxY) && _satLogs++ < 300)
+            Console.WriteLine($"[keepsat] t={Environment.TickCount64 % 100000} ov={Environment.TickCount64 - RecompOne.Runtime.Dispatch.Dispatcher.LastOverlayTicks} " +
+                              string.Join(" ", _quad.Select(r => $"({(short)m.ReadU16(r + XyOffset)},{(short)m.ReadU16(r + XyOffset + 2)} z={(short)m.ReadU16(r + DepthOffset)} f={m.ReadU16(r + FlagsOffset):X})")));
         c.V0 = 0u;
         QuadsRestored++;
     }
