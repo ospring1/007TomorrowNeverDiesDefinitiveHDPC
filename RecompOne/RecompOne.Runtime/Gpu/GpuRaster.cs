@@ -66,7 +66,11 @@ public sealed partial class Gpu
         return p.Length >= 3 ? (int.Parse(p[0]), int.Parse(p[1]), int.Parse(p[2])) : null;
     }
 
-    private static readonly int WatchClut = Environment.GetEnvironmentVariable("TND_WATCH_CLUT") is { Length: > 0 } wc ? Convert.ToInt32(wc, 16) : -1;
+    // TND_WATCH_CLUT=hex[,minX[,afterMs]]
+    private static readonly string[] WatchClutArgs = (Environment.GetEnvironmentVariable("TND_WATCH_CLUT") ?? "").Split(',');
+    private static readonly int WatchClut = WatchClutArgs[0].Length > 0 ? Convert.ToInt32(WatchClutArgs[0], 16) : -1;
+    private static readonly int WatchClutMinX = WatchClutArgs.Length > 1 ? int.Parse(WatchClutArgs[1]) : int.MinValue;
+    private static readonly long WatchClutAfter = WatchClutArgs.Length > 2 ? long.Parse(WatchClutArgs[2]) : 15000;
     private static double Watch2DAfter;
     private static bool Watch2DSemi, Watch2DBlack, Watch2DTri, Watch2DRect;
 
@@ -278,7 +282,8 @@ public sealed partial class Gpu
         // diagnostics: TND_WATCH_CLUT=hex reports who writes the packet of the first 2D prim with that palette
         if (WatchClut >= 0 && tex && clut == WatchClut && !v[0].Native && _fifoBase != 0 &&
             Dispatch.Dispatcher.WatchOffset == uint.MaxValue && Dispatch.Dispatcher.LastOverlayName.StartsWith("level") &&
-            Environment.TickCount64 - Dispatch.Dispatcher.LastOverlayTicks > 15000)
+            Environment.TickCount64 - Dispatch.Dispatcher.LastOverlayTicks > WatchClutAfter &&
+            v[0].X >= WatchClutMinX && v[1].X >= WatchClutMinX && v[2].X >= WatchClutMinX)
         {
             Dispatch.Dispatcher.WatchOffset = (_fifoBase + 8u) & 0x1FFFFFu;
             Dispatch.Dispatcher.WatchHit = static _ =>

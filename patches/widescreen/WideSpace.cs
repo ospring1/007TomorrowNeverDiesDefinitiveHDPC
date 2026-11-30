@@ -84,8 +84,12 @@ public static class WideSpace
     // the margin that window is exactly the old 4:3 picture, so near trees and walls were cut on both
     // sides. The rectangle is widened by both margins while the routine runs (they call each other with
     // the same rectangle, so a nested call finds it already widened).
-    private static readonly Stack<(uint Address, ushort Width)> _clipSaved = new();
-    private static int _clipLogs;
+    private static readonly Stack<(uint Address, ushort Width, ushort Height, ushort NewWidth, ushort NewHeight)> _clipSaved = new();
+    private static int _clipLogs, _clipLogVersion;
+
+    // tests (live.cfg): clipx=n / clipy=n widen the window further by n on each side, cliplog=1 prints it
+    private static int ClipExtraX => LiveProbe.Int("clipx");
+    private static int ClipExtraY => LiveProbe.Int("clipy");
 
     public static void ClipEnter(RecompOne.Runtime.Context.CpuContext c, RecompOne.Runtime.Memory.IMemory m)
     {
@@ -93,26 +97,46 @@ public static class WideSpace
         if (!Active || (rect & 0x1FFFFFFFu) >= 0x00200000u || rect < 0x80000000u ||
             _clipSaved.Any(s => s.Address == rect))
         {
-            _clipSaved.Push((0u, 0));
+            _clipSaved.Push((0u, 0, 0, 0, 0));
             return;
         }
 
         var width = m.ReadU16(rect + 4u);
-        if (_clipLogs < 5 && Environment.GetEnvironmentVariable("TND_CLOCK_PROBE") == "1")
+        var height = m.ReadU16(rect + 6u);
+        if (LiveProbe.Flag("cliplog"))
         {
-            _clipLogs++;
-            Console.WriteLine($"[clip] rect=0x{rect:X8} ({(short)m.ReadU16(rect)},{(short)m.ReadU16(rect + 2u)} {width}x{m.ReadU16(rect + 6u)}) ra=0x{c.RA:X8}");
+            if (_clipLogVersion != LiveProbe.Version) { _clipLogVersion = LiveProbe.Version; _clipLogs = 0; }
+            if (_clipLogs++ < 8)
+                Console.WriteLine($"[clip] rect=0x{rect:X8} ({(short)m.ReadU16(rect)},{(short)m.ReadU16(rect + 2u)} {width}x{height}) ra=0x{c.RA:X8} " +
+                                  $"ofx={(int)RecompOne.Runtime.Gte.ReadControl(24) >> 16} ofy={(int)RecompOne.Runtime.Gte.ReadControl(25) >> 16}");
         }
-        _clipSaved.Push((rect, width));
-        m.WriteU16(rect + 4u, (ushort)(width + 2 * Margin));
+        var newWidth = (ushort)(width + 2 * Margin + 2 * ClipExtraX);
+        var newHeight = (ushort)(height + 2 * ClipExtraY);
+        _clipSaved.Push((rect, width, height, newWidth, newHeight));
+        m.WriteU16(rect + 4u, newWidth);
+        m.WriteU16(rect + 6u, newHeight);
+        // test: clipdiv=n (live.cfg) sets the subdivision depth (rect +0)
+        if (LiveProbe.Int("clipdiv") is > 0 and var div && _divSaved.Count == _clipSaved.Count - 1)
+        {
+            _divSaved.Push((rect, m.ReadU32(rect)));
+            m.WriteU32(rect, (uint)div);
+        }
     }
+
+    private static readonly Stack<(uint Address, uint Div)> _divSaved = new();
 
     public static void ClipExit(RecompOne.Runtime.Context.CpuContext c, RecompOne.Runtime.Memory.IMemory m)
     {
         if (_clipSaved.Count == 0) return;
-        var (rect, width) = _clipSaved.Pop();
+        var (rect, width, height, newWidth, newHeight) = _clipSaved.Pop();
+        if (_divSaved.Count > _clipSaved.Count && _divSaved.Peek().Address == rect)
+        {
+            var (a, div) = _divSaved.Pop();
+            m.WriteU32(a, div);
+        }
         if (rect == 0) return;
-        if (m.ReadU16(rect + 4u) == (ushort)(width + 2 * Margin)) m.WriteU16(rect + 4u, width);
+        if (m.ReadU16(rect + 4u) == newWidth) m.WriteU16(rect + 4u, width);
+        if (m.ReadU16(rect + 6u) == newHeight) m.WriteU16(rect + 6u, height);
     }
 
     // The message box (objective, briefing and in-mission messages) is opened with a 4:3 rectangle

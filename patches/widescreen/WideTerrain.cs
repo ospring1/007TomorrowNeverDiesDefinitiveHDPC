@@ -70,7 +70,22 @@ public static class WideTerrain
             m.WriteU16(rec + 0xEu, (ushort)(flags & ~1));
             GridRestored++;
         }
+
+        if (NearLog && _gridLogs++ < 12)
+        {
+            int gx0 = int.MaxValue, gx1 = int.MinValue, gy0 = int.MaxValue, gy1 = int.MinValue, behind = 0;
+            for (var i = 0u; i < (uint)(cols * rows); i++)
+            {
+                var rec = grid + i * 0x10u;
+                if ((short)m.ReadU16(rec + 0xCu) <= 0) { behind++; continue; }
+                int x = (short)m.ReadU16(rec + 0x8u), y = (short)m.ReadU16(rec + 0xAu);
+                gx0 = Math.Min(gx0, x); gx1 = Math.Max(gx1, x); gy0 = Math.Min(gy0, y); gy1 = Math.Max(gy1, y);
+            }
+            Console.WriteLine($"[grid] {Where} cols={cols} rows={rows} x=[{gx0},{gx1}] y=[{gy0},{gy1}] behind={behind} screen x<{width + right} y<{yMax + oy}");
+        }
     }
+
+    private static int _gridLogs, _cellLogs;
 
     // ---- subdivision grid cells (level05: 0x800813AC, a0 = cols, a1 = rows, a2 = grid base) ----
     // Each cell's result is written to its first vertex record +0x6: 3 = drop, 0 = draw, 2 = near (a corner
@@ -132,6 +147,9 @@ public static class WideTerrain
                 maxY = Math.Max(maxY, y);
             }
 
+            if (!usable && NearLog && _cellLogs++ < 40)
+                Console.WriteLine($"[cellbehind] {Where} r={r} c={col} " + string.Join(" ", corners.ToArray().Select(v =>
+                    $"({(short)m.ReadU16(v + 0x8u)},{(short)m.ReadU16(v + 0xAu)} z={(short)m.ReadU16(v + 0xCu)})")));
             if (!usable || (!DrawAll && !Saturated(minX, maxX, minY, maxY) &&
                             (maxX < -left || minX >= width + right || maxY < yMin - oy || minY >= yMax + oy))) continue;
             if (maxX - minX > 2048 || maxY - minY > 2048) continue;
@@ -164,7 +182,7 @@ public static class WideTerrain
             if (_logVersion != LiveProbe.Version)
             {
                 _logVersion = LiveProbe.Version;
-                _nearLogs = _behindLogs = _satLogs = 0;
+                _nearLogs = _behindLogs = _satLogs = _gridLogs = _cellLogs = 0;
             }
             return true;
         }

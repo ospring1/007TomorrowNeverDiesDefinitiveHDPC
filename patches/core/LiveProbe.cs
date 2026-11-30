@@ -21,6 +21,13 @@ public static class LiveProbe
         return _values.TryGetValue(key, out var v) && v == "1";
     }
 
+    public static int Int(string key)
+    {
+        if (!Enabled) return 0;
+        Poll();
+        return _values.TryGetValue(key, out var v) && int.TryParse(v, out var n) ? n : 0;
+    }
+
     private static void Poll()
     {
         var now = Environment.TickCount64;
