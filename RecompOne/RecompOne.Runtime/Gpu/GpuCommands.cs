@@ -137,8 +137,14 @@ public sealed partial class Gpu
 
     private static int _fillWatch;
 
+    // decoupled rendering: while the game draws an in-between view, video memory is never written (the game streams
+    // textures as the player moves; an in-between view loading them left video memory out of step with the game's
+    // bookkeeping, which is put back after the view, and textures turned to stripes over time)
+    public static bool VramLocked;
+
     private void CopyVramToVram()
     {
+        if (VramLocked) return;
         int sx = (int)(_fifo[1] & 0x3FF), sy = (int)((_fifo[1] >> 16) & 0x1FF);
         int dx = (int)(_fifo[2] & 0x3FF), dy = (int)((_fifo[2] >> 16) & 0x1FF);
         var w = (int)(_fifo[3] & 0x3FF);
@@ -188,10 +194,10 @@ public sealed partial class Gpu
             var x = (_loadX + _loadPx % _loadW) & (VramWidth - 1);
             var y = (_loadY + _loadPx / _loadW) & (VramHeight - 1);
             var idx = y * VramWidth + x;
-            if (!(_checkMask && (Vram[idx] & 0x8000) != 0))
+            if (!VramLocked && !(_checkMask && (Vram[idx] & 0x8000) != 0))
                 Vram[idx] = stored;
         }
-        HleLoadPut(stored);
+        if (!VramLocked) HleLoadPut(stored);
         if (++_loadPx >= _loadW * _loadH)
         {
             _loadImage = false;

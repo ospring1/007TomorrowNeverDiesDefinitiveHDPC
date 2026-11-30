@@ -359,6 +359,7 @@ public static class LibGpu
 
     public static void LoadImage(CpuContext c, IMemory m)
     {
+        if (Gpu.VramLocked) { c.V0 = 0; return; }
         var gpu = Runtime.Gpu;
         if (gpu == null)
         {
@@ -417,6 +418,7 @@ public static class LibGpu
 
     public static void MoveImage(CpuContext c, IMemory m)
     {
+        if (Gpu.VramLocked) { c.V0 = 0; return; }
         var gpu = Runtime.Gpu;
         if (gpu == null)
         {
@@ -441,6 +443,7 @@ public static class LibGpu
 
     public static void ClearImage(CpuContext c, IMemory m)
     {
+        if (Gpu.VramLocked) { c.V0 = 0; return; }
         var gpu = Runtime.Gpu;
         if (gpu == null)
         {

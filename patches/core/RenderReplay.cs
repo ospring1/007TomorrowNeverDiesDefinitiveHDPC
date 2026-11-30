@@ -114,7 +114,9 @@ public static class RenderReplay
         }
     }
 
-    private static readonly bool Follow =Environment.GetEnvironmentVariable("TND_REPLAY_FOLLOW") != "0";
+    // (off: learning the objects' table over time also took texture coordinates: textures turned to stripes and
+    // then to black the longer one walked)
+    private static readonly bool Follow = Environment.GetEnvironmentVariable("TND_REPLAY_FOLLOW") == "1";
     private static readonly (int, int)[] FollowRanges = [(0x11E000, 0x123000), (0x116600, 0x116800)];
     private static int _followCount;
 
@@ -445,6 +447,7 @@ public static class RenderReplay
         RecompOne.Runtime.Hle.NativeGeometry.Save(PointsNow);
 
         _replaying = true;
+        RecompOne.Runtime.Gpu.VramLocked = true;
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
         long renderTicks = 0, emitTicks = 0;
         try
@@ -505,6 +508,7 @@ public static class RenderReplay
         finally
         {
             _replaying = false;
+            RecompOne.Runtime.Gpu.VramLocked = false;
             mem.LoadRam(_ramNow);
             mem.LoadScratchpad(_spNow);
             c.CopyFrom(CtxNow);
