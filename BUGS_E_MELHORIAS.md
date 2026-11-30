@@ -197,3 +197,9 @@ Testes sem foco de janela: RECOMPONE_PAD_SCRIPT (controle roteirizado) + scratch
 - Mostrar FPS (Interface): FPS e Hz no canto superior direito com a barra escondida.
 - Tentativas desligadas: nuvens fixas por quadro (0x80080CB8 também monta o chão próximo → chão a 20 Hz no strafe; TND_REPLAY_CLOUDS=1), FlatRefine nas vistas (+9% de tremida), "seguidores" da tabela de objetos (aprendeu coordenadas de textura → listras; TND_REPLAY_FOLLOW=1).
 - Pendente: objetos próximos (caixotes, barril) andam em degraus no strafe (tabela relativa ao jogador atualizada a cada 2 quadros); 19% de vértices em pixel inteiro (tremida fina).
+
+### Redesenho — rodada 3 (translação ainda a 20 Hz)
+- Objetos e tudo no strafe puro andam em degraus: o giro é liso, mas a TRANSLAÇÃO não é interpolada. Teste direto (TND_REPLAY_POKE=addr:delta, soma nas vistas): mexer 0x8001E154/14C (origem lida pelo terreno) e 0x80117854 (jogador) NÃO muda a imagem → só servem para escolher células. As coordenadas desenhadas são calculadas na lógica, relativas ao jogador (células em 0x801Dxxxx via listas de ponteiros 0x800E23xx; objetos montam a matriz na pilha PushMatrix 0x800CF08C a partir dos seus registros).
+- Plano: nas vistas, somar à translação do GTE (registradores TR) o deslocamento do jogador entre o quadro e o instante (R·(p_N − p_t)), exceto no desenho do Bond (achar a rotina do modelo do jogador).
+- Fundo panorâmico (montanhas) ainda a 20 Hz: achar a variável do seu deslocamento (TND_REPLAY_READS_FN na rotina do fundo).
+- Corrigido: corrupção de texturas/tela preta = regra "seguidores" ligada por engano (Follow); VRAM bloqueada nas vistas (Gpu.VramLocked).

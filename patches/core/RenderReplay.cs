@@ -31,7 +31,10 @@ public static class RenderReplay
     private static readonly uint CamLogTo = Environment.GetEnvironmentVariable("TND_CAM_LOG") is { Length: > 2 } r2 ? Convert.ToUInt32(r2.Split('-')[1], 16) : 0x800EA700u;
     private static readonly bool Log = Environment.GetEnvironmentVariable("TND_REPLAY_LOG") == "1";
     private static int _logs, _diffLogs, _snapFrames, _errors, _readFrames;
+    private static readonly (uint, int)[] Pokes = (Environment.GetEnvironmentVariable("TND_REPLAY_POKE") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
+        .Select(p => p.Split(':')).Select(p => (Convert.ToUInt32(p[0], 16), int.Parse(p[1]))).ToArray();
     private static readonly string? ReadsFile = Environment.GetEnvironmentVariable("TND_REPLAY_READS");
+    private static readonly uint ReadsFn = Environment.GetEnvironmentVariable("TND_REPLAY_READS_FN") is { Length: > 0 } rf ? Convert.ToUInt32(rf, 16) : 0x80075680u;
 
     // diagnostics: the addresses the terrain and sky drawing reads, in one frame 15 s into the mission
     private static void TerrainReads(CpuContext c, IMemory m, Action<CpuContext, IMemory> fn)
@@ -165,6 +168,22 @@ public static class RenderReplay
         _followCount = into.Count;
     }
 
+    // the objects' records (level05 0x8011E800..0x80120400, 0xA0 bytes each): their positions, whole 32-bit words,
+    // moved a little since the previous frame (objects stepped at 20 fps while the camera moved at 240)
+    // (off: no visible effect; the positions drawn are elsewhere)
+    private static readonly bool Records = Environment.GetEnvironmentVariable("TND_REPLAY_RECORDS") == "1";
+
+    private static void FindRecordMoves(byte[] a, byte[] b, List<(int, int, int, bool)> into)
+    {
+        for (var o = 0x11E800; o < 0x120400; o += 4)
+        {
+            int va = BitConverter.ToInt32(a, o), vb = BitConverter.ToInt32(b, o);
+            if (va == vb) continue;
+            var d = (long)vb - va;
+            if (Math.Abs(d) <= 600 && Math.Abs(va) < 0x100000 && Math.Abs(vb) < 0x100000) into.Add((o, va, vb, false));
+        }
+    }
+
     private static readonly bool Generic = Environment.GetEnvironmentVariable("TND_REPLAY_GENERIC") is { Length: > 0 };
     private static readonly int LerpFrom = Environment.GetEnvironmentVariable("TND_REPLAY_GENERIC") is { Length: > 2 } g ? Convert.ToInt32(g.Split('-')[0], 16) & 0x1FFFFF : 0x11E000;
     private static readonly int LerpTo = Environment.GetEnvironmentVariable("TND_REPLAY_GENERIC") is { Length: > 2 } g2 ? Convert.ToInt32(g2.Split('-')[1], 16) & 0x1FFFFF : 0x123000;
@@ -235,7 +254,7 @@ public static class RenderReplay
     {
         if (!Enabled && CamTest == 0 && !CamLog) return;
         Dispatcher.Arounds[RenderLevel05] = Draw;
-        if (ReadsFile != null) Dispatcher.Arounds[0x80075680u] = TerrainReads;
+        if (ReadsFile != null) Dispatcher.Arounds[ReadsFn] = TerrainReads;
         if (!Enabled) return;
         Dispatcher.Arounds[WaitLevel05] = Wait;
         // (off: 0x80080CB8 also lays out the near ground; held there, the ground stepped at 20 fps when strafing)
@@ -352,6 +371,7 @@ public static class RenderReplay
             var prevSnap = Snaps[_slot ^ 1];
             if (prevSnap.HasRam && prevSnap.Ram.Length == snap.Ram.Length)
             {
+                if (Records) FindRecordMoves(prevSnap.Ram, snap.Ram, snap.Lerps);
                 if (Generic) FindLerps(prevSnap.Ram, snap.Ram, snap.Lerps);
                 else if (Follow) LearnObjects(prevSnap.Ram, snap.Ram);
             }
@@ -467,6 +487,9 @@ public static class RenderReplay
                     else m.WriteU32(0x80000000u + (uint)off, (uint)v);
                 }
                 CameraState.Write(m, before, snap.From, snap.To, CamAfter, (float)t);
+                var objTrWritten = (int)m.ReadU32(0x8001E154u);
+                // TND_REPLAY_POKE=hexaddr:delta[,..] (diagnostics): adds delta to these 32-bit words in the views
+                foreach (var (pa, pd) in Pokes) m.WriteU32(pa, (uint)((int)m.ReadU32(pa) + pd));
                 _cloudSnap = snap;
                 _cloudBefore = before;
                 _cloudT = (float)t;
@@ -492,7 +515,7 @@ public static class RenderReplay
                 renderTicks += r1 - r0;
                 SlideClouds(m, snap, (float)t);
                 if (Log && _logs % 40 == 0 && (k == 1 || k == snap.Steps / 2 || k == snap.Steps))
-                    Console.WriteLine($"[replaytr] k={k} TR=({(int)m.ReadU32(0x800EB440u)},{(int)m.ReadU32(0x800EB444u)},{(int)m.ReadU32(0x800EB448u)}) player=({(int)m.ReadU32(0x80117854u)},{(int)m.ReadU32(0x8011785Cu)}) cam=({(short)m.ReadU16(0x800EB3ECu)},{(short)m.ReadU16(0x800EB3F0u)})");
+                    Console.WriteLine($"[replaytr] k={k} origin written x={objTrWritten} after=({(int)m.ReadU32(0x8001E154u)},{(int)m.ReadU32(0x8001E14Cu)}) TR=({(int)m.ReadU32(0x800EB440u)},{(int)m.ReadU32(0x800EB444u)},{(int)m.ReadU32(0x800EB448u)}) player=({(int)m.ReadU32(0x80117854u)},{(int)m.ReadU32(0x8011785Cu)}) cam=({(short)m.ReadU16(0x800EB3ECu)},{(short)m.ReadU16(0x800EB3F0u)})");
 
                 if (!backend.BeginSide()) continue;
                 for (var i = 0; i < EnvSize; i++) m.WriteU8(_envAddr + (uint)i, env[i]);
@@ -541,12 +564,15 @@ public static class RenderReplay
         // + the ground's origin, which follows the player (0x8001E14C..0x8001E158, read by the terrain drawing)
         private static readonly uint[] Values32 = [0x80117854u, 0x80117858u, 0x8011785Cu, 0x8011798Cu, 0x80117990u, 0x80117994u, 0x80117998u, 0x8011799Cu,
             0x8001E14Cu, 0x8001E150u, 0x8001E154u, 0x8001E158u,
+            // + the objects' origin (another copy of the player's position, 0x80126CD4..0x80126CE0)
+            0x80126CD4u, 0x80126CD8u, 0x80126CDCu, 0x80126CE0u,
             .. ((Bits & 4) != 0 ? new[] { 0x800EA64Cu, 0x800EA650u, 0x800EA654u, 0x800EA660u, 0x800EA664u } : [])];
 
-        private readonly short[][] _m = [new short[9], new short[9], new short[9], new short[9]];
-        private readonly int[][] _p = [new int[3], new int[3], new int[3], new int[3]];
+        // (0x800CF08C/0x800CF0A0: the camera the objects are drawn with)
+        private readonly short[][] _m = [new short[9], new short[9], new short[9], new short[9], new short[9]];
+        private readonly int[][] _p = [new int[3], new int[3], new int[3], new int[3], new int[3]];
         private readonly short[] _a16 = new short[7];
-        private readonly int[] _v32 = new int[24];
+        private readonly int[] _v32 = new int[32];
         private readonly int[] _a32 = new int[3];
         public int Yaw => _a16[1];
         public int Pitch => _a16[0];
