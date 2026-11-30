@@ -39,7 +39,8 @@ public static class RenderReplay
     // nothing it draws moves with the player unless the translation is moved: every translation the drawing sets
     // gets the player's remaining move until the game frame's end, turned into the camera (R (p_N - p_t)).
     // The sky (held by the camera) and the player's own model (around the camera's point on the player) keep theirs.
-    private static readonly bool TrShift = Environment.GetEnvironmentVariable("TND_REPLAY_TRSHIFT") != "0";
+    // (off: the user saw the scenery tremble and break with it; TND_REPLAY_TRSHIFT=1 to test)
+    private static readonly bool TrShift = Environment.GetEnvironmentVariable("TND_REPLAY_TRSHIFT") == "1";
     private static readonly int TrSign = Environment.GetEnvironmentVariable("TND_REPLAY_TRSIGN") == "-1" ? -1 : 1;
     private static readonly HashSet<uint> SkySites = [0x800758E8u, 0x800759C4u];
     private const uint GroundSite = 0x800756D8u;
