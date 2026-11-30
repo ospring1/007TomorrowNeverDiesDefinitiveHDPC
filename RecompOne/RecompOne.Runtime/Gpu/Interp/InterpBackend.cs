@@ -436,6 +436,9 @@ public sealed class InterpBackend : IGpuBackend
     private double _lastRealTime = double.NaN, _lastSpan = 3.0;
     private static readonly double SideLag = double.TryParse(Environment.GetEnvironmentVariable("RECOMPONE_SIDE_LAG"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var sl) ? sl : 0.0;
 
+    // the game's frame interval (vertical blanks) as last published
+    public double LastSpan => _lastSpan;
+
     public bool BeginSide()
     {
         if (!_active || _stash != null) return false;

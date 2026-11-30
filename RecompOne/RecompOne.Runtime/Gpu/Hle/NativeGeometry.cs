@@ -259,7 +259,10 @@ public static class NativeGeometry
 
     // the stable mode's whole-pixel corners on the lower-half frames (the iris "V" and the scenery tremble):
     // kept with the reprojection too, which only needs the 3D points the anchors above give
-    public static readonly bool LegacyRaster = Environment.GetEnvironmentVariable("TND_LEGACY_ANCHORS") == "1";
+    // (not with the decoupled rendering: every view has its own fresh 3D points; whole pixels on every other
+    // game frame made the sky jump between precise and rounded each 1/20 s)
+    public static readonly bool LegacyRaster = Environment.GetEnvironmentVariable("TND_LEGACY_ANCHORS") == "1" &&
+                                               Environment.GetEnvironmentVariable("TND_RENDER_REPLAY") != "1";
     // ---- which frame's scenery is being drawn: votes since the last flip ----
     private static readonly Dictionary<int, int> SceneryVotes = new();
     private static int _leader, _leaderVotes;

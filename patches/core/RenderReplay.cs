@@ -144,7 +144,9 @@ public static class RenderReplay
         }
 
         var backend = InterpCore.Backend;
-        var steps = InterpCore.Enabled ? Math.Clamp((int)Math.Round(InterpCore.EffectiveTarget / 20.0), 1, 16) : 1;
+        // views per game frame: the display rate times the game's frame interval (3 vertical blanks = 20 fps)
+        var span = backend?.LastSpan ?? 3.0;
+        var steps = InterpCore.Enabled ? Math.Clamp((int)Math.Round(InterpCore.EffectiveTarget * span / 60.0), 1, 16) : 1;
         CamNow.Read(m);
         // the list this drawing fills: the callback sends the previous list during this drawing's wait, so the
         // last one it sent is the one before that, in this drawing's buffer
@@ -326,7 +328,8 @@ public static class RenderReplay
         private static readonly uint[] Matrices = (Bits & 1) != 0 ? [0x800EA67Cu, 0x800EA69Cu, 0x800EB3ECu, 0x800EA220u] : [0x800EA67Cu, 0x800EA69Cu, 0x800EB3ECu];
         private static readonly uint[] Positions = (Bits & 1) != 0 ? [0x800EA690u, 0x800EA6B0u, 0x800EB400u, 0x800EA234u] : [0x800EA690u, 0x800EA6B0u, 0x800EB400u];
         private static readonly uint[] Angles16 = [0x800EA6C8u, 0x800EA6CAu, 0x800EA6CCu, .. ((Bits & 4) != 0 ? new[] { 0x800EA658u, 0x800EA65Au } : []), .. ((Bits & 2) != 0 ? new[] { 0x800EA26Cu, 0x800EA26Eu } : [])];
-        private static readonly uint[] Angles32 = (Bits & 8) != 0 ? [0x80115CB8u, 0x80115CC4u] : [];
+        // the aim state the sky follows, and the yaw copy (0x800C5B78, 0..4095) the cloud layer scrolls with
+        private static readonly uint[] Angles32 = [0x80115CB8u, 0x80115CC4u, 0x800C5B78u];
         // the camera's other per-frame values next to it (positions, follow distances): plain numbers
         // + the player's position (0x80117854 x/y/z and its copy at 0x8011798C..0x8011799C): the camera follows it
         private static readonly uint[] Values32 = [0x80117854u, 0x80117858u, 0x8011785Cu, 0x8011798Cu, 0x80117990u, 0x80117994u, 0x80117998u, 0x8011799Cu,
@@ -336,7 +339,7 @@ public static class RenderReplay
         private readonly int[][] _p = [new int[3], new int[3], new int[3], new int[3]];
         private readonly short[] _a16 = new short[7];
         private readonly int[] _v32 = new int[16];
-        private readonly int[] _a32 = new int[2];
+        private readonly int[] _a32 = new int[3];
         public int Yaw => _a16[1];
 
         public void Read(IMemory m)
