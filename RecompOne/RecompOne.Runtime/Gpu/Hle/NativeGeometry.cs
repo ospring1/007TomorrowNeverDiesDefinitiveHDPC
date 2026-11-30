@@ -376,6 +376,15 @@ public static class NativeGeometry
         Store(address, word, in vertex);
     }
     
+    // the 3D point stored at an address, left in place, also behind the camera (patches that fix projections)
+    public static bool TryPeek(uint address, uint word, out NativeVertex vertex)
+    {
+        vertex = default;
+        if (!Enabled || !Vertices.TryGetValue(address & 0x1FFFFFFFu, out var entry) || entry.Word != word) return false;
+        vertex = entry.Vertex;
+        return float.IsFinite(vertex.Camera.X) && float.IsFinite(vertex.Camera.Y) && float.IsFinite(vertex.Camera.Z);
+    }
+
     public static bool TryTake(uint address, uint word, out NativeVertex vertex)
     {
         vertex = default;

@@ -21,6 +21,14 @@ public static class LiveProbe
         return _values.TryGetValue(key, out var v) && v == "1";
     }
 
+    // the raw value, or null when live.cfg does not set the key (or the probe is off)
+    public static string? Value(string key)
+    {
+        if (!Enabled) return null;
+        Poll();
+        return _values.TryGetValue(key, out var v) ? v : null;
+    }
+
     public static int Int(string key)
     {
         if (!Enabled) return 0;

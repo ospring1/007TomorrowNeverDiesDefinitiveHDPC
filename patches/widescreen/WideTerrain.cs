@@ -40,6 +40,7 @@ public static class WideTerrain
     // them from the grid base, all read from globals.
     public static long GridRestored;
 
+
     public static void GridAfter(CpuContext c, IMemory m, uint basePtr, uint colsAddr, uint rowsAddr,
         uint screenPtr, uint yMinAddr, uint yMaxAddr)
     {
@@ -56,6 +57,7 @@ public static class WideTerrain
         var grid = m.ReadU32(basePtr);
         int cols = (int)m.ReadU32(colsAddr) + 1, rows = (int)m.ReadU32(rowsAddr) + 1;
         if ((grid & 0x1FFFFFFFu) >= 0x00200000u || cols <= 0 || rows <= 0 || cols * rows > 4096) return;
+        if (ClipBehind) ClipBehindCamera(m, grid, cols, rows, width, yMin, yMax);
 
         for (var i = 0u; i < (uint)(cols * rows); i++)
         {
@@ -85,7 +87,92 @@ public static class WideTerrain
         }
     }
 
-    private static int _gridLogs, _cellLogs;
+    private static int _gridLogs, _cellLogs, _quadLogs, _quadLogVersion;
+
+    // ---- near grid vertices behind the camera ----
+    // The near quad is cut into a fixed 8x8 grid; a cell with a corner behind the camera is dropped whole (the
+    // GTE can not project that corner). On a 4:3 screen those cells lie off the picture; on a wide one their
+    // front part shows in a bottom corner as a black wedge with a straight edge (also at 20 fps). Such a corner
+    // is moved along the grid edge to its neighbour in front of the camera, to the point that still projects
+    // within the console's coordinate range (+-1000): the cell is drawn, and the part left out lies far beyond
+    // the screen's edge. (The grid buffer holds exactly 9x9 records: a finer grid is not an option.)
+    private static bool ClipBehind => ClipBehindEnv || LiveProbe.Flag("clipbehind");
+    private static readonly bool ClipBehindEnv = Environment.GetEnvironmentVariable("TND_CLIP_BEHIND") == "1";
+    public static long BehindClipped;
+
+    private static void ClipBehindCamera(IMemory m, uint grid, int cols, int rows, int width, int yMin, int yMax)
+    {
+        float h = RecompOne.Runtime.Gte.ReadControl(26) & 0xFFFF;
+        float ofx = (int)RecompOne.Runtime.Gte.ReadControl(24) / 65536f;
+        float ofy = (int)RecompOne.Runtime.Gte.ReadControl(25) / 65536f;
+        if (h <= 0f) return;
+        // the grid records keep the vertex itself (+0 x, +2 y, +4 z) and the GTE still holds the camera transform
+        // the projector used: the camera-space point is computed here (the projector stores its results through
+        // the stack, so no 3D point is kept per record)
+        Span<float> rot = stackalloc float[9];
+        for (var i = 0; i < 5; i++)
+        {
+            var w = RecompOne.Runtime.Gte.ReadControl(i);
+            rot[i * 2] = (short)w / 4096f;
+            if (i * 2 + 1 < 9) rot[i * 2 + 1] = (short)(w >> 16) / 4096f;
+        }
+        float tx = (int)RecompOne.Runtime.Gte.ReadControl(5), ty = (int)RecompOne.Runtime.Gte.ReadControl(6), tz = (int)RecompOne.Runtime.Gte.ReadControl(7);
+        var rm = rot.ToArray();
+        System.Numerics.Vector3 Camera(uint rec)
+        {
+            float x = (short)m.ReadU16(rec), y = (short)m.ReadU16(rec + 2u), z = (short)m.ReadU16(rec + 4u);
+            return new(rm[0] * x + rm[1] * y + rm[2] * z + tx, rm[3] * x + rm[4] * y + rm[5] * z + ty, rm[6] * x + rm[7] * y + rm[8] * z + tz);
+        }
+        Span<(int dr, int dc)> dirs = [(-1, 0), (1, 0), (0, -1), (0, 1)];
+        int seen = 0, noPoint = 0, noFront = 0, done = 0;
+        for (var r = 0; r < rows; r++)
+        for (var col = 0; col < cols; col++)
+        {
+            var rec = grid + (uint)(r * cols + col) * 0x10u;
+            if ((short)m.ReadU16(rec + 0xCu) > 0) continue;
+            seen++;
+            var bc = Camera(rec);
+            if (bc.Z > 1f) { noPoint++; continue; } // (in front after all: the game's 0 means something else)
+            // the neighbour furthest in front
+            System.Numerics.Vector3? front = null;
+            foreach (var (dr, dc) in dirs)
+            {
+                int nr = r + dr, nc = col + dc;
+                if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+                var nrec = grid + (uint)(nr * cols + nc) * 0x10u;
+                if ((short)m.ReadU16(nrec + 0xCu) <= 0) continue;
+                var nc3 = Camera(nrec);
+                if (nc3.Z <= 1f) continue;
+                if (front == null || nc3.Z > front.Value.Z) front = nc3;
+            }
+            if (front is not { } f) { noFront++; continue; }
+            done++;
+            // smallest step from the neighbour towards the corner that leaves the coordinate range: search the
+            // furthest point (t from 0 = neighbour to 1 = corner) still in front and within +-1000
+            var from = f; var to = bc;
+            float lo = 0f, hi = 1f;
+            for (var i = 0; i < 24; i++)
+            {
+                var mid = (lo + hi) / 2f;
+                var p = from + (to - from) * mid;
+                var ok = p.Z > 1f && MathF.Abs(ofx + p.X * h / p.Z) <= 1000f && MathF.Abs(ofy + p.Y * h / p.Z) <= 1000f;
+                if (ok) lo = mid; else hi = mid;
+            }
+            var q = from + (to - from) * lo;
+            if (q.Z <= 1f) continue;
+            int sx = (int)MathF.Round(ofx + q.X * h / q.Z), sy = (int)MathF.Round(ofy + q.Y * h / q.Z);
+            m.WriteU16(rec + 0x8u, (ushort)(short)sx);
+            m.WriteU16(rec + 0xAu, (ushort)(short)sy);
+            m.WriteU16(rec + 0xCu, (ushort)Math.Clamp((int)MathF.Round(q.Z), 1, 0x7FFF));
+            var off = sx < 0 || sx >= width || sy < yMin || sy >= yMax;
+            m.WriteU16(rec + 0xEu, (ushort)((m.ReadU16(rec + 0xEu) & ~3) | (off ? 1 : 0)));
+            BehindClipped++;
+        }
+        if (NearLog && seen > 0 && _clipLogs++ < 20)
+            Console.WriteLine($"[clipbehind] {Where} behind={seen} nopoint={noPoint} nofront={noFront} moved={done} h={h} ofx={ofx} ofy={ofy}");
+    }
+
+    private static int _clipLogs;
 
     // ---- subdivision grid cells (level05: 0x800813AC, a0 = cols, a1 = rows, a2 = grid base) ----
     // Each cell's result is written to its first vertex record +0x6: 3 = drop, 0 = draw, 2 = near (a corner
@@ -182,7 +269,7 @@ public static class WideTerrain
             if (_logVersion != LiveProbe.Version)
             {
                 _logVersion = LiveProbe.Version;
-                _nearLogs = _behindLogs = _satLogs = _gridLogs = _cellLogs = 0;
+                _nearLogs = _behindLogs = _satLogs = _gridLogs = _cellLogs = _clipLogs = 0;
             }
             return true;
         }
@@ -190,11 +277,131 @@ public static class WideTerrain
 
     private static string Where => RenderReplay.InView ? "view" : "game";
 
+    // ---- terrain quads reaching behind the camera ----
+    // Close to the camera the ground is drawn by the 8x8 near grid, placed for a 4:3 view; a terrain quad with a
+    // corner behind the camera is dropped (the GTE can not project that corner), as the grid covers that ground
+    // on a 4:3 screen. On a wide one the ground at a bottom corner lies beside the grid: drawn by nothing, the
+    // background shows through (a black wedge with a straight edge, at 20 fps too). Such a quad is drawn when
+    // its visible part reaches the wide margins: each corner behind the camera is moved, in camera space, to the
+    // point of its edges towards the corners in front that still projects within the console's range; the
+    // records are put back before the next quad. (TND_QUAD_CLIP=0 off; quadclip=0/1 in live.cfg)
+    private static readonly string? QuadClipEnv = Environment.GetEnvironmentVariable("TND_QUAD_CLIP");
+    private static bool QuadClip => LiveProbe.Value("quadclip") is { } v ? v == "1" : QuadClipEnv == "1";
+    private static readonly List<(uint Address, uint Xy, uint DepthFlags)> _clipped = [];
+    public static long QuadsClipped;
+    private static int _whyLogs;
+    // diagnostics: none behind / no 3D point / front corner not in front / not in the margins / clipped
+    public static readonly long[] ClipWhy = new long[5];
+
+    private static void RestoreClipped(IMemory m)
+    {
+        foreach (var (a, xy, df) in _clipped)
+        {
+            m.WriteU32(a + XyOffset, xy);
+            m.WriteU32(a + DepthOffset, df);
+        }
+        _clipped.Clear();
+    }
+
+    private static bool TryClipBehind(CpuContext c, IMemory m, int width, int yMin, int yMax)
+    {
+        Span<bool> behind = stackalloc bool[4];
+        var anyBehind = false;
+        var anyFront = false;
+        for (var i = 0; i < 4; i++)
+        {
+            behind[i] = (short)m.ReadU16(_quad[i] + DepthOffset) <= 0;
+            anyBehind |= behind[i];
+            anyFront |= !behind[i];
+        }
+        if (!anyBehind || !anyFront) { ClipWhy[0]++; return false; }
+        // the record keeps the vertex (+0 x, +4 y, +8 z) and the GTE still holds the terrain's camera transform
+        // (the projector stores its results through one scratch slot, so no 3D point is kept per record)
+        Span<float> rm = stackalloc float[9];
+        for (var i = 0; i < 5; i++)
+        {
+            var w = RecompOne.Runtime.Gte.ReadControl(i);
+            rm[i * 2] = (short)w / 4096f;
+            if (i * 2 + 1 < 9) rm[i * 2 + 1] = (short)(w >> 16) / 4096f;
+        }
+        float tx = (int)RecompOne.Runtime.Gte.ReadControl(5), ty = (int)RecompOne.Runtime.Gte.ReadControl(6), tz = (int)RecompOne.Runtime.Gte.ReadControl(7);
+        var cam = new System.Numerics.Vector3[4];
+        for (var i = 0; i < 4; i++)
+        {
+            var rec = _quad[i];
+            float x = (short)m.ReadU16(rec), y = (short)m.ReadU16(rec + 4u), z = (short)m.ReadU16(rec + 8u);
+            cam[i] = new(rm[0] * x + rm[1] * y + rm[2] * z + tx, rm[3] * x + rm[4] * y + rm[5] * z + ty, rm[6] * x + rm[7] * y + rm[8] * z + tz);
+            if (!behind[i] && cam[i].Z <= 1f) { ClipWhy[2]++; return false; }
+            if (behind[i] && cam[i].Z > 1f) { ClipWhy[1]++; return false; } // (the transform is not the one projected with)
+        }
+        float h = RecompOne.Runtime.Gte.ReadControl(26) & 0xFFFF;
+        float ofx = (int)RecompOne.Runtime.Gte.ReadControl(24) / 65536f;
+        float ofy = (int)RecompOne.Runtime.Gte.ReadControl(25) / 65536f;
+        if (h <= 0f) return false;
+        System.Numerics.Vector2 Project(System.Numerics.Vector3 p) => new(ofx + p.X * h / p.Z, ofy + p.Y * h / p.Z);
+        // the furthest point from a front corner towards a behind one that stays in front and in range
+        System.Numerics.Vector3 Clip(System.Numerics.Vector3 front, System.Numerics.Vector3 back)
+        {
+            float lo = 0f, hi = 1f;
+            for (var k = 0; k < 24; k++)
+            {
+                var mid = (lo + hi) / 2f;
+                var p = front + (back - front) * mid;
+                var s = p.Z > 1f ? Project(p) : default;
+                if (p.Z > 1f && MathF.Abs(s.X) <= 1000f && MathF.Abs(s.Y) <= 1000f) lo = mid; else hi = mid;
+            }
+            return front + (back - front) * lo;
+        }
+        // corners of a quad record set: 0 1 / 2 3 (edges 0-1, 0-2, 1-3, 2-3)
+        ReadOnlySpan<int> n0 = [1, 2], n1 = [0, 3], n2 = [0, 3], n3 = [1, 2];
+        var moved = new System.Numerics.Vector3[4];
+        for (var i = 0; i < 4; i++)
+        {
+            if (!behind[i]) { moved[i] = cam[i]; continue; }
+            var adj = i switch { 0 => n0, 1 => n1, 2 => n2, _ => n3 };
+            var sum = System.Numerics.Vector3.Zero;
+            var count = 0;
+            foreach (var j in adj)
+                if (!behind[j]) { sum += Clip(cam[j], cam[i]); count++; }
+            if (count == 0)
+                for (var j = 0; j < 4; j++)
+                    if (!behind[j]) { sum += Clip(cam[j], cam[i]); count++; }
+            moved[i] = sum / count;
+            if (moved[i].Z <= 1f) return false;
+        }
+        // only when the visible part reaches the wide margins (the 4:3 picture is the grid's)
+        var margin = WideSpace.Margin;
+        var reaches = false;
+        for (var i = 0; i < 4; i++)
+        {
+            var s = Project(moved[i]);
+            if (s.X < margin || s.X > 512 + margin) reaches = true;
+        }
+        if (!reaches) { ClipWhy[3]++; return false; }
+        for (var i = 0; i < 4; i++)
+        {
+            if (!behind[i]) continue;
+            var rec = _quad[i];
+            _clipped.Add((rec, m.ReadU32(rec + XyOffset), m.ReadU32(rec + DepthOffset)));
+            var s = Project(moved[i]);
+            int sx = Math.Clamp((int)MathF.Round(s.X), -1023, 1023), sy = Math.Clamp((int)MathF.Round(s.Y), -1023, 1023);
+            m.WriteU16(rec + XyOffset, (ushort)(short)sx);
+            m.WriteU16(rec + XyOffset + 2, (ushort)(short)sy);
+            m.WriteU16(rec + DepthOffset, (ushort)Math.Clamp((int)MathF.Round(moved[i].Z), 1, 0x7FFF));
+            m.WriteU16(rec + FlagsOffset, (ushort)(m.ReadU16(rec + FlagsOffset) & ~3));
+        }
+        c.V0 = 0u;
+        QuadsClipped++;
+        ClipWhy[4]++;
+        return true;
+    }
+
     private static bool Saturated(int minX, int maxX, int minY, int maxY) =>
         KeepSaturated && (minX <= -1024 || maxX >= 1023 || minY <= -1024 || maxY >= 1023);
 
     public static void QuadBefore(CpuContext c, IMemory m)
     {
+        RestoreClipped(m);
         _quad[0] = c.A0;
         _quad[1] = c.A1;
         _quad[2] = c.A2;
@@ -203,6 +410,15 @@ public static class WideTerrain
 
     public static void QuadAfter(CpuContext c, IMemory m, uint screenPtr, uint yMinAddr, uint yMaxAddr)
     {
+        // live: quadlog=1 lists every quad with a corner towards the bottom right and the game's verdict
+        if (LiveProbe.Flag("quadlog") && !RenderReplay.InView)
+        {
+            if (_quadLogVersion != LiveProbe.Version) { _quadLogVersion = LiveProbe.Version; _quadLogs = 0; }
+            var touches = _quad.Any(r => (short)m.ReadU16(r + XyOffset) > 450 && (short)m.ReadU16(r + XyOffset + 2) > 150);
+            if (touches && _quadLogs++ < 200)
+                Console.WriteLine($"[quad] v0={c.V0} " + string.Join(" ", _quad.Select(r =>
+                    $"({(short)m.ReadU16(r + XyOffset)},{(short)m.ReadU16(r + XyOffset + 2)} z={(short)m.ReadU16(r + DepthOffset)} f={m.ReadU16(r + FlagsOffset):X})")));
+        }
         if (c.V0 != 3u) return;
         var screen = m.ReadU32(screenPtr);
         if ((screen & 0x1FFFFFFFu) >= 0x00200000u) return;
@@ -213,6 +429,9 @@ public static class WideTerrain
         if (left <= 0 && right <= 0) return;
         int yMin = (short)m.ReadU16(yMinAddr), yMax = (short)m.ReadU16(yMaxAddr);
         var oy = CullMargin.Vertical(yMin, yMax);
+
+        if (QuadClip && TryClipBehind(c, m, width, yMin, yMax)) return;
+        if (LiveProbe.Flag("allquads")) { c.V0 = 0u; return; } // test: every dropped quad drawn
 
         int minX = int.MaxValue, maxX = int.MinValue, minY = int.MaxValue, maxY = int.MinValue;
         foreach (var rec in _quad)
@@ -257,6 +476,9 @@ public static class WideTerrain
 
     public static void Before(CpuContext c, IMemory m)
     {
+        RestoreClipped(m);
+        if (NearLog && _whyLogs++ % 30 == 0)
+            Console.WriteLine($"[quadclip] none={ClipWhy[0]} nopoint={ClipWhy[1]} notfront={ClipWhy[2]} inside={ClipWhy[3]} clipped={ClipWhy[4]}");
         _records = c.A0;
         _count = (int)c.A1;
         // the ground is projected with the camera matrix itself: the interpolation's camera of this frame
