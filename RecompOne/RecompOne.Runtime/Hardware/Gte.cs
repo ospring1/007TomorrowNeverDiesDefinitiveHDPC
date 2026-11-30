@@ -144,6 +144,8 @@ public static class Gte
     // diagnostics: code address that loaded the rotation matrix of a transform snapshot
     public static uint SiteOf(int serial) => serial > 0 ? _snapSite[serial & (SnapshotSlots - 1)] : 0u;
     private static uint _trSite;
+    public static uint TrSite => _trSite;
+    public static uint TrCaller => Runtime.Cpu?.RA ?? 0u;
     private static uint _rtCaller;
     private static readonly Dictionary<uint, uint> _autoOrdinals = new();
 
@@ -1184,9 +1186,13 @@ public static class Gte
         WriteControl(reg, val);
     }
 
+    // decoupled rendering: may adjust the translation (registers 5..7) as the game writes it
+    public static Func<int, uint, uint>? TranslationHook;
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void WriteControl(int reg, uint val)
     {
+        if (reg is >= 5 and <= 7 && TranslationHook != null) val = TranslationHook(reg, val);
         if (reg <= 7 || reg is 24 or 25 or 26) _snapDirty = true;
 
         switch (reg)

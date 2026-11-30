@@ -31,6 +31,63 @@ public static class RenderReplay
     private static readonly uint CamLogTo = Environment.GetEnvironmentVariable("TND_CAM_LOG") is { Length: > 2 } r2 ? Convert.ToUInt32(r2.Split('-')[1], 16) : 0x800EA700u;
     private static readonly bool Log = Environment.GetEnvironmentVariable("TND_REPLAY_LOG") == "1";
     private static int _logs, _diffLogs, _snapFrames, _errors, _readFrames;
+    private static readonly List<(uint Site, uint Caller, int X, int Z)> TrProbe = [];
+    private static int _probeX;
+
+    // ---- the camera's translation in a view ----
+    // The game works the world out relative to the player in its logic (ground cells, objects), so in a view
+    // nothing it draws moves with the player unless the translation is moved: every translation the drawing sets
+    // gets the player's remaining move until the game frame's end, turned into the camera (R (p_N - p_t)).
+    // The sky (held by the camera) and the player's own model (around the camera's point on the player) keep theirs.
+    private static readonly bool TrShift = Environment.GetEnvironmentVariable("TND_REPLAY_TRSHIFT") != "0";
+    private static readonly int TrSign = Environment.GetEnvironmentVariable("TND_REPLAY_TRSIGN") == "-1" ? -1 : 1;
+    private static readonly HashSet<uint> SkySites = [0x800758E8u, 0x800759C4u];
+    private const uint GroundSite = 0x800756D8u;
+    private static int _offX, _offY, _offZ;
+    private static int _rawX, _rawY;
+    private static int _focusX, _focusY, _focusZ;
+    private static bool _inShift;
+    private static int _shifted, _kept;
+
+    private static void PrepareShift(IMemory m, int pnx, int pny, int pnz)
+    {
+        // the player's remaining move (world), turned by the camera's rotation of this view
+        double dx = pnx - (int)m.ReadU32(0x80117854u), dy = pny - (int)m.ReadU32(0x80117858u), dz = pnz - (int)m.ReadU32(0x8011785Cu);
+        Span<short> r = stackalloc short[9];
+        for (var i = 0; i < 9; i++) r[i] = (short)m.ReadU16(0x800EB3ECu + (uint)i * 2u);
+        _offX = (int)Math.Round(TrSign * (r[0] * dx + r[1] * dy + r[2] * dz) / 4096.0);
+        _offY = (int)Math.Round(TrSign * (r[3] * dx + r[4] * dy + r[5] * dz) / 4096.0);
+        _offZ = (int)Math.Round(TrSign * (r[6] * dx + r[7] * dy + r[8] * dz) / 4096.0);
+        // the camera's point on the player (the player's model sits around it)
+        _focusX = (int)m.ReadU32(0x800EB400u);
+        _focusY = (int)m.ReadU32(0x800EB404u);
+        _focusZ = (int)m.ReadU32(0x800EB408u);
+    }
+
+    private static uint ShiftTr(int reg, uint val)
+    {
+        if (_inShift) return val;
+        if (reg == 5) { _rawX = (int)val; return val; }
+        if (reg == 6) { _rawY = (int)val; return val; }
+        var site = RecompOne.Runtime.Gte.TrSite;
+        var z = (int)val;
+        if (SkySites.Contains(site)) return val;
+        var nearPlayer = Math.Abs(_rawX - _focusX) < 350 && Math.Abs(z - _focusZ) < 350 && Math.Abs(_rawY - _focusY) < 700;
+        if (nearPlayer && site != GroundSite) { _kept++; return val; }
+        _shifted++;
+        _inShift = true;
+        RecompOne.Runtime.Gte.WriteControl(5, (uint)(_rawX + _offX));
+        RecompOne.Runtime.Gte.WriteControl(6, (uint)(_rawY + _offY));
+        _inShift = false;
+        return (uint)(z + _offZ);
+    }
+
+    private static uint ProbeTr(int reg, uint val)
+    {
+        if (reg == 5) _probeX = (int)val;
+        if (reg == 7) TrProbe.Add((RecompOne.Runtime.Gte.TrSite, RecompOne.Runtime.Gte.TrCaller, _probeX, (int)val));
+        return val;
+    }
     private static readonly (uint, int)[] Pokes = (Environment.GetEnvironmentVariable("TND_REPLAY_POKE") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
         .Select(p => p.Split(':')).Select(p => (Convert.ToUInt32(p[0], 16), int.Parse(p[1]))).ToArray();
     private static readonly string? ReadsFile = Environment.GetEnvironmentVariable("TND_REPLAY_READS");
@@ -486,7 +543,11 @@ public static class RenderReplay
                     if (half) m.WriteU16(0x80000000u + (uint)off, (ushort)v);
                     else m.WriteU32(0x80000000u + (uint)off, (uint)v);
                 }
+                int pnx = (int)m.ReadU32(0x80117854u), pny = (int)m.ReadU32(0x80117858u), pnz = (int)m.ReadU32(0x8011785Cu);
                 CameraState.Write(m, before, snap.From, snap.To, CamAfter, (float)t);
+                if (TrShift) PrepareShift(m, pnx, pny, pnz);
+                if (Log && _logs % 40 == 0 && k == snap.Steps / 2 - 1) Console.WriteLine($"[trshift] k={k} player N=({pnx},{pny},{pnz}) t=({(int)m.ReadU32(0x80117854u)},{(int)m.ReadU32(0x80117858u)},{(int)m.ReadU32(0x8011785Cu)}) off=({_offX},{_offY},{_offZ}) focus=({_focusX},{_focusY},{_focusZ}) shifted={_shifted} kept={_kept}");
+                _shifted = _kept = 0;
                 var objTrWritten = (int)m.ReadU32(0x8001E154u);
                 // TND_REPLAY_POKE=hexaddr:delta[,..] (diagnostics): adds delta to these 32-bit words in the views
                 foreach (var (pa, pd) in Pokes) m.WriteU32(pa, (uint)((int)m.ReadU32(pa) + pd));
@@ -500,6 +561,13 @@ public static class RenderReplay
                 // list (flag [0x800E2158]+0x138): on the copy there is nothing to wait for
                 var game = m.ReadU32(0x800E2158u);
                 if ((game & 0x1FFFFFFFu) < 0x00200000u) m.WriteU8(game + 0x138u, 0);
+                var probeTr = Log && k == snap.Steps / 2 && _logs % 40 == 0;
+                if (probeTr)
+                {
+                    TrProbe.Clear();
+                    RecompOne.Runtime.Gte.TranslationHook = ProbeTr;
+                }
+                else if (TrShift) RecompOne.Runtime.Gte.TranslationHook = ShiftTr;
                 var r0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 try
                 {
@@ -510,6 +578,16 @@ public static class RenderReplay
                     // an in-between view must never take the game down: this frame keeps its own view only
                     if (_errors++ < 5) Console.WriteLine($"[replay] view {k}/{snap.Steps} failed: {e.GetType().Name}: {e.Message}");
                     break;
+                }
+                finally
+                {
+                    RecompOne.Runtime.Gte.TranslationHook = null;
+                    if (probeTr)
+                    {
+                        RecompOne.Runtime.Gte.TranslationHook = null;
+                        foreach (var g in TrProbe.GroupBy(e => (e.Site, e.Caller)).OrderByDescending(g => g.Count()).Take(14))
+                            Console.WriteLine($"[trprobe] site=0x{g.Key.Site:X8} caller=0x{g.Key.Caller:X8} n={g.Count()} tz {g.Min(e => e.Z)}..{g.Max(e => e.Z)} tx {g.Min(e => e.X)}..{g.Max(e => e.X)}");
+                    }
                 }
                 var r1 = System.Diagnostics.Stopwatch.GetTimestamp();
                 renderTicks += r1 - r0;
