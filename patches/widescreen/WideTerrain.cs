@@ -131,7 +131,8 @@ public static class WideTerrain
                 maxY = Math.Max(maxY, y);
             }
 
-            if (!usable || (!DrawAll && (maxX < -left || minX >= width + right || maxY < yMin - oy || minY >= yMax + oy))) continue;
+            if (!usable || (!DrawAll && !Saturated(minX, maxX, minY, maxY) &&
+                            (maxX < -left || minX >= width + right || maxY < yMin - oy || minY >= yMax + oy))) continue;
             if (maxX - minX > 2048 || maxY - minY > 2048) continue;
             m.WriteU16(rec + 0x6u, (ushort)(near ? 2 : 0));
             CellsRestored++;
@@ -142,6 +143,18 @@ public static class WideTerrain
     // A quad with every corner outside even the widened screen can still cross it (large ground quads near
     // the camera); the game only tests its edges against the 4:3 screen. Such a quad is drawn (code 0) when
     // all corners are in front of the camera and its box crosses the widened screen.
+    // a corner right at the camera saturates the GTE's screen coordinate at +-1024: the box then says nothing
+    // about where the quad is (the renderer draws it from its 3D corners, across a screen corner), so it is kept
+    // (the black wedge in a bottom corner while turning). TND_TERRAIN_SATURATED_CULL=1 tests the box anyway.
+    private static readonly bool CullSaturated = Environment.GetEnvironmentVariable("TND_TERRAIN_SATURATED_CULL") == "1";
+
+    // TND_NEAR_CULL_LOG=1 (diagnostics): quads close to the camera dropped by the box test
+    private static readonly bool NearLog = Environment.GetEnvironmentVariable("TND_NEAR_CULL_LOG") == "1";
+    private static int _nearLogs, _behindLogs;
+
+    private static bool Saturated(int minX, int maxX, int minY, int maxY) =>
+        !CullSaturated && (minX <= -1024 || maxX >= 1023 || minY <= -1024 || maxY >= 1023);
+
     public static void QuadBefore(CpuContext c, IMemory m)
     {
         _quad[0] = c.A0;
@@ -166,7 +179,13 @@ public static class WideTerrain
         int minX = int.MaxValue, maxX = int.MinValue, minY = int.MaxValue, maxY = int.MinValue;
         foreach (var rec in _quad)
         {
-            if ((short)m.ReadU16(rec + DepthOffset) <= 0) return;
+            if ((short)m.ReadU16(rec + DepthOffset) <= 0)
+            {
+                if (NearLog && _behindLogs++ < 200)
+                    Console.WriteLine($"[behind] t={Environment.TickCount64 % 100000} " +
+                                      string.Join(" ", _quad.Select(r => $"({(short)m.ReadU16(r + XyOffset)},{(short)m.ReadU16(r + XyOffset + 2)} z={(short)m.ReadU16(r + DepthOffset)} f={m.ReadU16(r + FlagsOffset):X})")));
+                return;
+            }
             // a GTE overflow (flag bit 1) saturates the coordinate to +-1024 in the same direction: still usable here
             int x = (short)m.ReadU16(rec + XyOffset), y = (short)m.ReadU16(rec + XyOffset + 2);
             minX = Math.Min(minX, x);
@@ -175,7 +194,21 @@ public static class WideTerrain
             maxY = Math.Max(maxY, y);
         }
 
-        if (!DrawAll && (maxX < -left || minX >= width + right || maxY < yMin - oy || minY >= yMax + oy)) return;
+        if (!DrawAll && !Saturated(minX, maxX, minY, maxY) &&
+            (maxX < -left || minX >= width + right || maxY < yMin - oy || minY >= yMax + oy))
+        {
+            if (NearLog && _nearLogs < 300)
+            {
+                var minZ = _quad.Min(r => (int)(short)m.ReadU16(r + DepthOffset));
+                if (minZ < 500)
+                {
+                    _nearLogs++;
+                    Console.WriteLine($"[nearcull] t={Environment.TickCount64 % 100000} box x=[{minX},{maxX}] y=[{minY},{maxY}] lim x=[{-left},{width + right}) y=[{yMin - oy},{yMax + oy}) " +
+                                      string.Join(" ", _quad.Select(r => $"({(short)m.ReadU16(r + XyOffset)},{(short)m.ReadU16(r + XyOffset + 2)} z={(short)m.ReadU16(r + DepthOffset)} f={m.ReadU16(r + FlagsOffset):X})")));
+                }
+            }
+            return;
+        }
         if (maxX - minX > 2048 || maxY - minY > 2048) return;
         c.V0 = 0u;
         QuadsRestored++;
