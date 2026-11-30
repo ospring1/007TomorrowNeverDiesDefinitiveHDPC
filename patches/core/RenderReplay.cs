@@ -53,6 +53,48 @@ public static class RenderReplay
     private static readonly bool Diff = Environment.GetEnvironmentVariable("TND_REPLAY_DIFF") == "1";
 
     private const uint WaitLevel05 = 0x80025DB0u; // the drawing's wait for the callback (the idle time used)
+    private const uint CloudsLevel05 = 0x80080CB8u; // the cloud layer's grid projection (inside the drawing)
+
+    // The cloud layer is a grid laid out from the camera: projected again for every view it rearranges its
+    // texture each view (the sky trembled at every turn). In a view it is projected with the game frame's own
+    // camera (the same clouds all the frame long) and its points then slide on screen with the view's turn.
+    private static Snapshot? _cloudSnap;
+    private static float _cloudT;
+    private static readonly HashSet<uint> CloudPoints = [];
+
+    private static void Clouds(CpuContext c, IMemory m, Action<CpuContext, IMemory> project)
+    {
+        if (!_replaying || _cloudSnap is not { } snap)
+        {
+            project(c, m);
+            return;
+        }
+        CameraState.Write(m, snap.From, snap.To, 1f);
+        RecompOne.Runtime.Hle.NativeGeometry.StoreHook = a => CloudPoints.Add(a);
+        try { project(c, m); }
+        finally
+        {
+            RecompOne.Runtime.Hle.NativeGeometry.StoreHook = null;
+            CameraState.Write(m, snap.From, snap.To, _cloudT);
+        }
+    }
+
+    private static void SlideClouds(IMemory m, Snapshot snap, float t)
+    {
+        if (CloudPoints.Count == 0) return;
+        // a point at infinity moves on screen by H * angle: the view is (1 - t) of the frame's turn behind
+        var h = (float)(short)RecompOne.Runtime.Gte.ReadControl(26);
+        if (h <= 0) h = 256f;
+        var yaw = CameraState.AngleDelta(snap.From.Yaw, snap.To.Yaw) * (MathF.PI * 2f / 4096f);
+        var pitch = CameraState.AngleDelta(snap.From.Pitch, snap.To.Pitch) * (MathF.PI * 2f / 4096f);
+        var dx = (1f - t) * h * yaw * CloudSignX;
+        var dy = (1f - t) * h * pitch * 0.625f * CloudSignY;
+        foreach (var a in CloudPoints) RecompOne.Runtime.Hle.NativeGeometry.ShiftStored(a, dx, dy, m);
+        CloudPoints.Clear();
+    }
+
+    private static readonly float CloudSignX = Environment.GetEnvironmentVariable("TND_CLOUD_SX") == "-1" ? -1f : 1f;
+    private static readonly float CloudSignY = Environment.GetEnvironmentVariable("TND_CLOUD_SY") == "-1" ? -1f : 1f;
 
     public static void Register()
     {
@@ -60,6 +102,7 @@ public static class RenderReplay
         Dispatcher.Arounds[RenderLevel05] = Draw;
         if (!Enabled) return;
         Dispatcher.Arounds[WaitLevel05] = Wait;
+        if (Environment.GetEnvironmentVariable("TND_REPLAY_CLOUDS") != "0") Dispatcher.Arounds[CloudsLevel05] = Clouds;
         LibGpu.Observe = Observe;
         InterpCore.Replay = true;
     }
@@ -271,6 +314,9 @@ public static class RenderReplay
                     else m.WriteU32(0x80000000u + (uint)off, (uint)v);
                 }
                 CameraState.Write(m, snap.From, snap.To, (float)t);
+                _cloudSnap = snap;
+                _cloudT = (float)t;
+                CloudPoints.Clear();
 
                 // the drawing first waits (0x80025DB0) until the vertical-blank callback has sent the previous
                 // list (flag [0x800E2158]+0x138): on the copy there is nothing to wait for
@@ -289,6 +335,7 @@ public static class RenderReplay
                 }
                 var r1 = System.Diagnostics.Stopwatch.GetTimestamp();
                 renderTicks += r1 - r0;
+                SlideClouds(m, snap, (float)t);
 
                 if (!backend.BeginSide()) continue;
                 for (var i = 0; i < EnvSize; i++) m.WriteU8(_envAddr + (uint)i, env[i]);
@@ -341,6 +388,9 @@ public static class RenderReplay
         private readonly int[] _v32 = new int[16];
         private readonly int[] _a32 = new int[3];
         public int Yaw => _a16[1];
+        public int Pitch => _a16[0];
+
+        public static int AngleDelta(int a, int b) => ((b - a) % 4096 + 4096 + 2048) % 4096 - 2048;
 
         public void Read(IMemory m)
         {

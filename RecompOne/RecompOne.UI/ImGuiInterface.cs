@@ -138,6 +138,23 @@ public class ImGuiInterface : IUserInterface
         PanelManager.DrawPanels();
         if (overlay && Autohide.BarVisible) MainMenuBar.Draw();
         PopupManager.Draw();
+        if (!Autohide.BarVisible) DrawFpsCorner();
+    }
+
+    // "Show FPS" in game (menu bar hidden): the frames shown per second and the display's refresh rate in the top
+    // right corner
+    private static void DrawFpsCorner()
+    {
+        if (!RecompOne.Runtime.Config.InterfaceOptions.ShowFps) return;
+        var hz = RecompOne.Runtime.Interp.Interp.RefreshRate;
+        var text = $"{RecompOne.Runtime.Host.FrameClock.PresentFps:F0} FPS  {(hz > 0 ? hz.ToString() : "?")} Hz";
+        var vp = Hexa.NET.ImGui.ImGui.GetMainViewport();
+        var size = Hexa.NET.ImGui.ImGui.CalcTextSize(text);
+        var pad = 6f;
+        var pos = new System.Numerics.Vector2(vp.Pos.X + vp.Size.X - size.X - pad * 3, vp.Pos.Y + pad);
+        var draw = Hexa.NET.ImGui.ImGui.GetForegroundDrawList();
+        draw.AddRectFilled(pos - new System.Numerics.Vector2(pad, pad / 2), pos + size + new System.Numerics.Vector2(pad, pad / 2), 0xA0000000u, 4f);
+        draw.AddText(pos, 0xFF40FF40u, text);
     }
     
     public virtual void EndFrame()

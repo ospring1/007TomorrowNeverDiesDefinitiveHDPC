@@ -342,9 +342,30 @@ public static class NativeGeometry
         _conflicts.UnionWith(from.Conflicts);
     }
 
+    // decoupled rendering: told the address of every projected point stored (to move a layer afterwards)
+    public static Action<uint>? StoreHook;
+
+    // a stored point moved on screen by (dx, dy) game pixels: the word in memory and its precise position
+    public static void ShiftStored(uint address, float dx, float dy, Memory.IMemory m)
+    {
+        var key = address & 0x1FFFFFFFu;
+        var word = m.ReadU32(address);
+        int x = (short)(word & 0xFFFF), y = (short)(word >> 16);
+        var nx = (int)MathF.Round(x + dx);
+        var ny = (int)MathF.Round(y + dy);
+        var nword = (uint)(ushort)nx | ((uint)(ushort)ny << 16);
+        m.WriteU32(address, nword);
+        if (Vertices.TryGetValue(key, out var e) && e.Word == word)
+        {
+            var v = e.Vertex;
+            Vertices[key] = new Entry(nword, new NativeVertex(v.Camera, v.Screen + new System.Numerics.Vector2(dx, dy), v.Transform));
+        }
+    }
+
     public static void Store(uint address, uint word, in NativeVertex vertex)
     {
         if (!Enabled) return;
+        StoreHook?.Invoke(address);
         Stores++;
         Vertices[address & 0x1FFFFFFFu] = new Entry(word, vertex);
     }
