@@ -31,7 +31,8 @@ public static class WideTerrain
     public static long QuadsRestored;
 
     // TND_TERRAIN_ALL=1 (diagnostics): draw every culled quad/cell in front of the camera, no width test
-    public static readonly bool DrawAll = Environment.GetEnvironmentVariable("TND_TERRAIN_ALL") == "1";
+    private static readonly bool DrawAllEnv = Environment.GetEnvironmentVariable("TND_TERRAIN_ALL") == "1";
+    public static bool DrawAll => DrawAllEnv || LiveProbe.Flag("drawall");
 
     // ---- subdivision grid (level05: 0x80080CB8, no args) ----
     // Near ground quads are subdivided into a grid projected by another routine: records of 0x10 bytes,
@@ -146,11 +147,30 @@ public static class WideTerrain
     // TND_TERRAIN_KEEP_SATURATED=1 (test, off): a quad with a corner whose screen coordinate saturated at +-1024
     // is kept whatever its box says. It thinned the black wedge in a bottom corner while turning, but also
     // brought back quads the game drops for other reasons (a dark quad on the ground at the mission start)
-    private static readonly bool KeepSaturated = Environment.GetEnvironmentVariable("TND_TERRAIN_KEEP_SATURATED") == "1";
+    private static readonly bool KeepSaturatedEnv = Environment.GetEnvironmentVariable("TND_TERRAIN_KEEP_SATURATED") == "1";
+    private static bool KeepSaturated => KeepSaturatedEnv || LiveProbe.Flag("keepsat");
 
     // TND_NEAR_CULL_LOG=1 (diagnostics): quads close to the camera dropped by the box test
-    private static readonly bool NearLog = Environment.GetEnvironmentVariable("TND_NEAR_CULL_LOG") == "1";
-    private static int _nearLogs, _behindLogs, _satLogs;
+    // (live: log=1 in live.cfg, the counters restart on every change of the file)
+    private static readonly bool NearLogEnv = Environment.GetEnvironmentVariable("TND_NEAR_CULL_LOG") == "1";
+    private static int _nearLogs, _behindLogs, _satLogs, _logVersion;
+
+    private static bool NearLog
+    {
+        get
+        {
+            if (NearLogEnv) return true;
+            if (!LiveProbe.Flag("log")) return false;
+            if (_logVersion != LiveProbe.Version)
+            {
+                _logVersion = LiveProbe.Version;
+                _nearLogs = _behindLogs = _satLogs = 0;
+            }
+            return true;
+        }
+    }
+
+    private static string Where => RenderReplay.InView ? "view" : "game";
 
     private static bool Saturated(int minX, int maxX, int minY, int maxY) =>
         KeepSaturated && (minX <= -1024 || maxX >= 1023 || minY <= -1024 || maxY >= 1023);
@@ -182,7 +202,7 @@ public static class WideTerrain
             if ((short)m.ReadU16(rec + DepthOffset) <= 0)
             {
                 if (NearLog && _behindLogs++ < 200)
-                    Console.WriteLine($"[behind] t={Environment.TickCount64 % 100000} " +
+                    Console.WriteLine($"[behind] {Where} t={Environment.TickCount64 % 100000} " +
                                       string.Join(" ", _quad.Select(r => $"({(short)m.ReadU16(r + XyOffset)},{(short)m.ReadU16(r + XyOffset + 2)} z={(short)m.ReadU16(r + DepthOffset)} f={m.ReadU16(r + FlagsOffset):X})")));
                 return;
             }
@@ -200,10 +220,10 @@ public static class WideTerrain
             if (NearLog && _nearLogs < 300)
             {
                 var minZ = _quad.Min(r => (int)(short)m.ReadU16(r + DepthOffset));
-                if (minZ < 500)
+                if (minZ < 2000)
                 {
                     _nearLogs++;
-                    Console.WriteLine($"[nearcull] t={Environment.TickCount64 % 100000} box x=[{minX},{maxX}] y=[{minY},{maxY}] lim x=[{-left},{width + right}) y=[{yMin - oy},{yMax + oy}) " +
+                    Console.WriteLine($"[nearcull] {Where} t={Environment.TickCount64 % 100000} box x=[{minX},{maxX}] y=[{minY},{maxY}] lim x=[{-left},{width + right}) y=[{yMin - oy},{yMax + oy}) " +
                                       string.Join(" ", _quad.Select(r => $"({(short)m.ReadU16(r + XyOffset)},{(short)m.ReadU16(r + XyOffset + 2)} z={(short)m.ReadU16(r + DepthOffset)} f={m.ReadU16(r + FlagsOffset):X})")));
                 }
             }
@@ -211,7 +231,7 @@ public static class WideTerrain
         }
         if (maxX - minX > 2048 || maxY - minY > 2048) return;
         if (NearLog && Saturated(minX, maxX, minY, maxY) && _satLogs++ < 300)
-            Console.WriteLine($"[keepsat] t={Environment.TickCount64 % 100000} ov={Environment.TickCount64 - RecompOne.Runtime.Dispatch.Dispatcher.LastOverlayTicks} " +
+            Console.WriteLine($"[keepsat] {Where} t={Environment.TickCount64 % 100000} ov={Environment.TickCount64 - RecompOne.Runtime.Dispatch.Dispatcher.LastOverlayTicks} " +
                               string.Join(" ", _quad.Select(r => $"({(short)m.ReadU16(r + XyOffset)},{(short)m.ReadU16(r + XyOffset + 2)} z={(short)m.ReadU16(r + DepthOffset)} f={m.ReadU16(r + FlagsOffset):X})")));
         c.V0 = 0u;
         QuadsRestored++;

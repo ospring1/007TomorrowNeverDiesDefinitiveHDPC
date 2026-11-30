@@ -317,6 +317,12 @@ public static class RenderReplay
         if (ReadsFile != null) Dispatcher.Arounds[ReadsFn] = TerrainReads;
         if (!Enabled) return;
         Dispatcher.Arounds[WaitLevel05] = Wait;
+        // after a save state is loaded the camera history belongs to another moment
+        SaveState.Loaded += () =>
+        {
+            _pendingSnap = null;
+            _hasPrev = _hasPrev2 = false;
+        };
         // (off: 0x80080CB8 also lays out the near ground; held there, the ground stepped at 20 fps when strafing)
         if (Environment.GetEnvironmentVariable("TND_REPLAY_CLOUDS") == "1") Dispatcher.Arounds[CloudsLevel05] = Clouds;
         LibGpu.Observe = Observe;
@@ -330,6 +336,7 @@ public static class RenderReplay
     private static readonly Dictionary<uint, byte[]> EnvFor = new();
     private static uint _lastOt, _prevOt;
     private static bool _replaying;
+    public static bool InView => _replaying; // drawing an in-between view (diagnostics)
 
     private static void Observe(string call, CpuContext c, IMemory m)
     {
@@ -421,7 +428,8 @@ public static class RenderReplay
         if (Log && _fanLogs++ % 20 == 0) Console.WriteLine($"[fans] {fans} at {(Environment.TickCount64 - Dispatcher.LastOverlayTicks) / 1000.0:F1}s");
         var iris = Environment.TickCount64 - RecompOne.Runtime.Gpu.IrisSeen < 300;
         if (Log && iris && _irisLogs++ % 40 == 0) Console.WriteLine($"[replay] iris on screen: game frames only (overlay {Dispatcher.LastOverlayName}, {(Environment.TickCount64 - Dispatcher.LastOverlayTicks) / 1000.0:F1}s)");
-        var canReplay = steps > 1 && _hasPrev && backend != null && ot != 0 && EnvFor.ContainsKey(ot) && _envAddr != 0 && !iris;
+        var canReplay = steps > 1 && _hasPrev && backend != null && ot != 0 && EnvFor.ContainsKey(ot) && _envAddr != 0 && !iris &&
+                         !LiveProbe.Flag("noviews");
         var snap = Snaps[_slot];
         if (canReplay)
         {

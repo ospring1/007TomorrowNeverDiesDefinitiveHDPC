@@ -962,10 +962,15 @@ public static unsafe class InputManager
         _sdl.GameControllerRumble(_pad0, lo, hi, duration);
     }
 
+    public static volatile bool SaveStateKey, LoadStateKey;
+
     private static void OnKeyDown(IKeyboard kb, Key key, int _)
     {
         if (key == Key.F1) _topBarToggle = true;
         if (key == Key.F11) _fullscreenToggle = true;
+        // save state (F5) / load state (F8): taken by the game's patches at the next safe point
+        if (key == Key.F5) SaveStateKey = true;
+        if (key == Key.F8) LoadStateKey = true;
 
         if (_gameInput && EventBus.HasAnyListeners<KeyboardEvent>())
             EventBus.Dispatch(new KeyboardEvent
