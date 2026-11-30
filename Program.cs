@@ -23,6 +23,7 @@ using RecompOne.Runtime.Dispatch;
 TomorrowNeverDies.DefaultControls.Register();
 TomorrowNeverDies.NativeAim.Register();
 TomorrowNeverDies.RenderReplay.Register();
+TomorrowNeverDies.WideParticles.Register();
 TomorrowNeverDies.GameTiming.Register();
 
 if (AutoUpdater.HandleRelaunch(args)) return 0;

@@ -66,6 +66,7 @@ public sealed partial class Gpu
         return p.Length >= 3 ? (int.Parse(p[0]), int.Parse(p[1]), int.Parse(p[2])) : null;
     }
 
+    private static readonly int WatchClut = Environment.GetEnvironmentVariable("TND_WATCH_CLUT") is { Length: > 0 } wc ? Convert.ToInt32(wc, 16) : -1;
     private static double Watch2DAfter;
     private static bool Watch2DSemi, Watch2DBlack, Watch2DTri, Watch2DRect;
 
@@ -272,6 +273,21 @@ public sealed partial class Gpu
                 Console.WriteLine($"[watch] write to sky packet: ra=0x{cpu?.RA ?? 0:X8} sp=0x{cpu?.SP ?? 0:X8}");
             };
             Console.WriteLine($"[watch] sky tile packet at 0x{_fifoBase:X8} x=[{v[0].X},{v[1].X}]");
+        }
+
+        // diagnostics: TND_WATCH_CLUT=hex reports who writes the packet of the first 2D prim with that palette
+        if (WatchClut >= 0 && tex && clut == WatchClut && !v[0].Native && _fifoBase != 0 &&
+            Dispatch.Dispatcher.WatchOffset == uint.MaxValue && Dispatch.Dispatcher.LastOverlayName.StartsWith("level") &&
+            Environment.TickCount64 - Dispatch.Dispatcher.LastOverlayTicks > 15000)
+        {
+            Dispatch.Dispatcher.WatchOffset = (_fifoBase + 8u) & 0x1FFFFFu;
+            Dispatch.Dispatcher.WatchHit = static _ =>
+            {
+                if (_watchHits++ > 30) return;
+                var cpu = Runtime.Cpu;
+                Console.WriteLine($"[watchclut] write: ra=0x{cpu?.RA ?? 0:X8} sp=0x{cpu?.SP ?? 0:X8}");
+            };
+            Console.WriteLine($"[watchclut] packet at 0x{_fifoBase:X8} x=[{v[0].X},{v[1].X}] y=[{v[0].Y},{v[2].Y}]");
         }
 
         // diagnostics: TND_WATCH_2D=y0,y1,minWidth reports who writes the packet of the first matching 2D prim
