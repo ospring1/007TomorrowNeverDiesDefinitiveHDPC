@@ -60,6 +60,7 @@ public static class RenderReplay
     // camera (the same clouds all the frame long) and its points then slide on screen with the view's turn.
     private static Snapshot? _cloudSnap;
     private static float _cloudT;
+    private static CameraState? _cloudBefore;
     private static readonly HashSet<uint> CloudPoints = [];
 
     private static void Clouds(CpuContext c, IMemory m, Action<CpuContext, IMemory> project)
@@ -75,7 +76,7 @@ public static class RenderReplay
         finally
         {
             RecompOne.Runtime.Hle.NativeGeometry.StoreHook = null;
-            CameraState.Write(m, snap.From, snap.To, _cloudT);
+            CameraState.Write(m, _cloudBefore, snap.From, snap.To, CamAfter, _cloudT);
         }
     }
 
@@ -85,9 +86,9 @@ public static class RenderReplay
         // a point at infinity moves on screen by H * angle: the view is (1 - t) of the frame's turn behind
         var h = (float)(short)RecompOne.Runtime.Gte.ReadControl(26);
         if (h <= 0) h = 256f;
-        var yaw = CameraState.AngleDelta(snap.From.Yaw, snap.To.Yaw) * (MathF.PI * 2f / 4096f);
+        var behind = (float)CameraState.YawBehind(_cloudBefore, snap.From, snap.To, CamAfter, t) * (MathF.PI * 2f / 4096f);
         var pitch = CameraState.AngleDelta(snap.From.Pitch, snap.To.Pitch) * (MathF.PI * 2f / 4096f);
-        var dx = (1f - t) * h * yaw * CloudSignX;
+        var dx = -behind * h * CloudSignX;
         var dy = (1f - t) * h * pitch * 0.625f * CloudSignY;
         foreach (var a in CloudPoints) RecompOne.Runtime.Hle.NativeGeometry.ShiftStored(a, dx, dy, m);
         CloudPoints.Clear();
@@ -143,7 +144,8 @@ public static class RenderReplay
         public readonly CpuContext Ctx = new();
         public readonly uint[] GteData = new uint[32], GteCtl = new uint[32];
         public readonly RecompOne.Runtime.Hle.NativeGeometry.State Points = new();
-        public readonly CameraState From = new(), To = new();
+        public readonly CameraState From = new(), To = new(), Before = new();
+        public bool HasBefore;
         public int Steps;
         public bool HasRam;
         // the values that changed a little since the previous frame (positions, angles): interpolated too
@@ -162,7 +164,8 @@ public static class RenderReplay
     private static readonly RecompOne.Runtime.Hle.NativeGeometry.State PointsNow = new();
 
     // ---- the camera, as the drawing reads it ----
-    private static readonly CameraState CamPrev = new(), CamNow = new();
+    private static readonly CameraState CamPrev = new(), CamNow = new(), CamPrev2 = new(), CamAfter = new();
+    private static bool _hasPrev2;
     private static bool _hasPrev;
     private static Action<CpuContext, IMemory>? _render;
     private static long _lastWait;
@@ -249,11 +252,18 @@ public static class RenderReplay
         {
             RecompOne.Runtime.Hle.NativeGeometry.Save(snap.Points);
             snap.From.CopyFrom(CamPrev);
+            snap.HasBefore = _hasPrev2;
+            if (_hasPrev2) snap.Before.CopyFrom(CamPrev2);
             snap.To.CopyFrom(CamNow);
             snap.Steps = steps;
             snap.Ot = ot;
             _pendingSnap = snap;
             _slot ^= 1;
+        }
+        if (_hasPrev)
+        {
+            CamPrev2.CopyFrom(CamPrev);
+            _hasPrev2 = true;
         }
         CamPrev.CopyFrom(CamNow);
         _hasPrev = true;
@@ -288,6 +298,8 @@ public static class RenderReplay
         IMemory m = mem;
         int clipX = (short)(env[0] | env[1] << 8), clipY = (short)(env[2] | env[3] << 8);
 
+        CamAfter.Read(mem); // the next game frame's camera (its logic already ran)
+        var before = snap.HasBefore ? snap.Before : null;
         mem.SaveRam(_ramNow);
         mem.SaveScratchpad(_spNow);
         CtxNow.CopyFrom(c);
@@ -313,8 +325,9 @@ public static class RenderReplay
                     if (half) m.WriteU16(0x80000000u + (uint)off, (ushort)v);
                     else m.WriteU32(0x80000000u + (uint)off, (uint)v);
                 }
-                CameraState.Write(m, snap.From, snap.To, (float)t);
+                CameraState.Write(m, before, snap.From, snap.To, CamAfter, (float)t);
                 _cloudSnap = snap;
+                _cloudBefore = before;
                 _cloudT = (float)t;
                 CloudPoints.Clear();
 
@@ -413,6 +426,77 @@ public static class RenderReplay
             o._a16.CopyTo(_a16, 0);
             o._v32.CopyTo(_v32, 0);
             o._a32.CopyTo(_a32, 0);
+        }
+
+        // Through the frames before and after too (Catmull-Rom): the speed carries on smoothly from one game frame
+        // to the next. In a straight line between two frames it changed at every frame (a tap on the turn
+        // accelerates and slows down over a few frames): fine at 20 fps, a tremble at 240.
+        public static void Write(IMemory m, CameraState? p0, CameraState a, CameraState b, CameraState? p3, float t)
+        {
+            if (p0 == null || p3 == null || !Smooth)
+            {
+                Write(m, a, b, t);
+                return;
+            }
+            for (var k = 0; k < Matrices.Length; k++)
+            {
+                var r = CubicRotation(p0._m[k], a._m[k], b._m[k], p3._m[k], t);
+                for (var i = 0; i < 9; i++) m.WriteU16(Matrices[k] + (uint)i * 2u, (ushort)r[i]);
+            }
+            for (var k = 0; k < Positions.Length; k++)
+            for (var i = 0; i < 3; i++)
+                m.WriteU32(Positions[k] + (uint)i * 4u, (uint)(int)Math.Round(CR(p0._p[k][i], a._p[k][i], b._p[k][i], p3._p[k][i], t)));
+            for (var i = 0; i < Angles16.Length; i++) m.WriteU16(Angles16[i], (ushort)CubicAngle(p0._a16[i], a._a16[i], b._a16[i], p3._a16[i], t));
+            for (var i = 0; i < Values32.Length; i++)
+                m.WriteU32(Values32[i], (uint)(int)Math.Round(CR(p0._v32[i], a._v32[i], b._v32[i], p3._v32[i], t)));
+            for (var i = 0; i < Angles32.Length; i++) m.WriteU32(Angles32[i], (uint)CubicAngle(p0._a32[i], a._a32[i], b._a32[i], p3._a32[i], t));
+        }
+
+        private static readonly bool Smooth = Environment.GetEnvironmentVariable("TND_REPLAY_LINEAR") != "1";
+
+        private static double CR(double p0, double p1, double p2, double p3, double t) =>
+            0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+
+        // the yaw at t (unwrapped, relative to b's) for the cloud slide
+        // the yaw at t minus b's yaw (unwrapped): how far behind the frame's own camera the view is
+        public static double YawBehind(CameraState? p0, CameraState a, CameraState b, CameraState? p3, float t)
+        {
+            if (p0 == null || p3 == null || !Smooth) return AngleDelta(a.Yaw, b.Yaw) * (t - 1.0);
+            return CubicAngleValue(p0.Yaw, a.Yaw, b.Yaw, p3.Yaw, t) - (a.Yaw + AngleDelta(a.Yaw, b.Yaw));
+        }
+
+        private static double CubicAngleValue(int p0, int a, int b, int p3, float t)
+        {
+            double u1 = a, u0 = a + AngleDelta(a, p0), u2 = a + AngleDelta(a, b), u3 = u2 + AngleDelta(b, p3);
+            return CR(u0, u1, u2, u3, t);
+        }
+
+        private static int CubicAngle(int p0, int a, int b, int p3, float t) => (int)Math.Round(CubicAngleValue(p0, a, b, p3, t));
+
+        private static short[] CubicRotation(short[] m0, short[] m1, short[] m2, short[] m3, float t)
+        {
+            Span<float> s0 = stackalloc float[3], s1 = stackalloc float[3], s2 = stackalloc float[3], s3 = stackalloc float[3];
+            var q0 = ToQuat(m0, s0);
+            var q1 = ToQuat(m1, s1);
+            var q2 = ToQuat(m2, s2);
+            var q3 = ToQuat(m3, s3);
+            if (!float.IsFinite(q0.W) || !float.IsFinite(q1.W) || !float.IsFinite(q2.W) || !float.IsFinite(q3.W)) return Slerp(m1, m2, t);
+            // the same hemisphere as q1
+            if (Quaternion.Dot(q0, q1) < 0) q0 = -q0;
+            if (Quaternion.Dot(q2, q1) < 0) q2 = -q2;
+            if (Quaternion.Dot(q3, q2) < 0) q3 = -q3;
+            var q = Quaternion.Normalize(new Quaternion(
+                (float)CR(q0.X, q1.X, q2.X, q3.X, t), (float)CR(q0.Y, q1.Y, q2.Y, q3.Y, t),
+                (float)CR(q0.Z, q1.Z, q2.Z, q3.Z, t), (float)CR(q0.W, q1.W, q2.W, q3.W, t)));
+            var r = Matrix4x4.CreateFromQuaternion(q);
+            float[] rows = [r.M11, r.M12, r.M13, r.M21, r.M22, r.M23, r.M31, r.M32, r.M33];
+            var res = new short[9];
+            for (var row = 0; row < 3; row++)
+            {
+                var s = (float)CR(s0[row], s1[row], s2[row], s3[row], t);
+                for (var col = 0; col < 3; col++) res[row * 3 + col] = (short)Math.Clamp(MathF.Round(rows[row * 3 + col] * s), -32768f, 32767f);
+            }
+            return res;
         }
 
         public static void Write(IMemory m, CameraState a, CameraState b, float t)
