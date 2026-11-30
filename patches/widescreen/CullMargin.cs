@@ -13,7 +13,8 @@ public static class CullMargin
 {
     // a fast turn moves the view ~150 px (of 512) per logic frame: a third of the width covers it
     // (the reprojection keeps half the width: a fast mouse whip with the sight open turns further than a third)
-    public static int OverscanDivisor = Environment.GetEnvironmentVariable("RECOMPONE_REPROJECT") == "1" ? 2 : 3;
+    public static int OverscanDivisor = int.TryParse(Environment.GetEnvironmentVariable("TND_OVERSCAN_DIV"), out var od) ? od :
+        Environment.GetEnvironmentVariable("RECOMPONE_REPROJECT") == "1" ? 2 : 3;
 
     private static int Overscan(int width) =>
         RecompOne.Runtime.Interp.Interp.Enabled && OverscanDivisor > 0 ? width / OverscanDivisor : 0;

@@ -25,7 +25,7 @@ public static unsafe class Audio
     private static Thread? _mixerThread;
     private static Spu? _spu;
     private static volatile bool _running;
-    private static float _masterVolume = 1.0f;
+    private static float _masterVolume = Environment.GetEnvironmentVariable("RECOMPONE_MUTE") == "1" ? 0f : 1.0f;
 
     public static void Initialize()
     {
@@ -132,7 +132,8 @@ public static unsafe class Audio
 
     public static void SetMasterVolume(float volume)
     {
-        _masterVolume = Math.Clamp(volume, 0f, 1f);
+        // RECOMPONE_MUTE=1 (automated tests): silent whatever the settings say
+        _masterVolume = Environment.GetEnvironmentVariable("RECOMPONE_MUTE") == "1" ? 0f : Math.Clamp(volume, 0f, 1f);
         if (_al != null && _source != 0)
             _al.SetSourceProperty(_source, SourceFloat.Gain, _masterVolume);
     }
