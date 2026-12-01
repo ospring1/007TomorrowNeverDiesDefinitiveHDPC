@@ -278,8 +278,14 @@ public static class NativeGeometry
 
     // (the reprojection needs every scenery corner's 3D point: with the legacy anchors the terrain, sky and
     // far forest had none and were only turned with the camera, stepping back at every logic frame)
-    public static readonly bool Legacy = Environment.GetEnvironmentVariable("TND_LEGACY_ANCHORS") == "1" &&
-                                         Environment.GetEnvironmentVariable("RECOMPONE_REPROJECT") != "1";
+    // With the decoupled rendering the game's own frames (shown during the opening's iris) draw the ground two
+    // flips after projecting it: cut off from that generation, ~96% of their corners were whole pixels and the
+    // ground and mountains trembled in the opening. So they look there too; the in-between views do not (the
+    // older generation is an earlier view there: the still picture trembled with it).
+    private static readonly bool LegacyBase = Environment.GetEnvironmentVariable("TND_LEGACY_ANCHORS") == "1" &&
+                                              Environment.GetEnvironmentVariable("RECOMPONE_REPROJECT") != "1";
+    private static readonly bool ReplayMode = Environment.GetEnvironmentVariable("TND_RENDER_REPLAY") == "1";
+    public static bool Legacy => LegacyBase && !(ReplayMode && RecompOne.Runtime.Gpu.Parity == 2);
 
     // the stable mode's whole-pixel corners on the lower-half frames (the iris "V" and the scenery tremble):
     // kept with the reprojection too, which only needs the 3D points the anchors above give

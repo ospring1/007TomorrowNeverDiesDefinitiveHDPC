@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 using RecompOne.Runtime.Events;
 
 namespace RecompOne.Runtime;
@@ -234,7 +234,7 @@ public sealed partial class Gpu
             if (ExplainClut == clut && (_explainViewTotal + _explainGameTotal) % 20000 < n)
                 Console.WriteLine($"[explain] views imprecise {_explainViewImprecise}/{_explainViewTotal} game imprecise {_explainGameImprecise}/{_explainGameTotal}");
             if (imprecise > 0 && ExplainClut == clut && (Parity < 2 ? _explainLogs < 20 : _explainSkip < 4) &&
-                Environment.TickCount64 - Dispatch.Dispatcher.LastOverlayTicks > 14000)
+                Environment.TickCount64 - Dispatch.Dispatcher.LastOverlayTicks > ExplainAfter)
             {
                 if (Parity < 2) _explainLogs++; else _explainSkip++;
                 var sb = new System.Text.StringBuilder($"[explain] parity={Parity} n={n} top={_drawAreaTop} offY={_drawOffsetY} base=0x{_fifoBase:X8}");
@@ -880,7 +880,8 @@ public sealed partial class Gpu
     private readonly char[] _how = new char[4]; // which of the game's two drawing lists the views draw (2 = the game's own frames)
     // diagnostics: corners left at whole pixels, by texture page and palette
     // TND_EXPLAIN_CLUT=hex (diagnostics): why the corners of that palette's polygons find no 3D point
-    private static readonly int ExplainClut = Environment.GetEnvironmentVariable("TND_EXPLAIN_CLUT") is { Length: > 0 } ec ? Convert.ToInt32(ec, 16) : -1;
+    private static readonly int ExplainClut = Environment.GetEnvironmentVariable("TND_EXPLAIN_CLUT") is { Length: > 0 } ec ? Convert.ToInt32(ec.Split(',')[0], 16) : -1;
+    private static readonly long ExplainAfter = Environment.GetEnvironmentVariable("TND_EXPLAIN_CLUT") is { } ea && ea.Contains(',') ? long.Parse(ea.Split(',')[1]) : 14000;
     private static int _explainLogs, _explainSkip;
     private static long _explainViewTotal, _explainViewImprecise, _explainGameTotal, _explainGameImprecise;
     public static Dictionary<int, int>? ImpreciseStats =Environment.GetEnvironmentVariable("TND_IMPRECISE_LOG") == "1" ? new() : null;

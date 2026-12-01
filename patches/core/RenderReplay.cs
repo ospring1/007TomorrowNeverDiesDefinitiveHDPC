@@ -568,6 +568,12 @@ public static class RenderReplay
                 }
                 int pnx = (int)m.ReadU32(0x80117854u), pny = (int)m.ReadU32(0x80117858u), pnz = (int)m.ReadU32(0x8011785Cu);
                 CameraState.Write(m, before, snap.From, snap.To, CamAfter, (float)t);
+                if (Log && k == 1)
+                {
+                    var jump = CameraState.Jump(snap.From, snap.To);
+                    if (jump > 300 || CameraState.IsCut(snap.From, snap.To))
+                        Console.WriteLine($"[cut] jump={jump} cut={CameraState.IsCut(snap.From, snap.To)} at {(Environment.TickCount64 - Dispatcher.LastOverlayTicks) / 1000.0:F2}s");
+                }
                 if (TrShift) PrepareShift(m, pnx, pny, pnz);
                 if (Log && _logs % 40 == 0 && k == snap.Steps / 2 - 1) Console.WriteLine($"[trshift] k={k} player N=({pnx},{pny},{pnz}) t=({(int)m.ReadU32(0x80117854u)},{(int)m.ReadU32(0x80117858u)},{(int)m.ReadU32(0x8011785Cu)}) off=({_offX},{_offY},{_offZ}) focus=({_focusX},{_focusY},{_focusZ}) shifted={_shifted} kept={_kept}");
                 _shifted = _kept = 0;
@@ -740,8 +746,58 @@ public static class RenderReplay
         // Through the frames before and after too (Catmull-Rom): the speed carries on smoothly from one game frame
         // to the next. In a straight line between two frames it changed at every frame (a tap on the turn
         // accelerates and slows down over a few frames): fine at 20 fps, a tremble at 240.
+        // A camera cut (the opening's shots, a respawn): the camera jumps far between two game frames. Interpolated
+        // through it, the views flew across the map in 1/20 s (the opening's "too fast" transitions); the original
+        // just cuts. So no view goes across a cut: they show the new shot, and the curve takes no frame from the
+        // other side of a cut. TND_CUT_DIST overrides the jump (world units) that counts as a cut.
+        private static readonly int CutDist = int.TryParse(Environment.GetEnvironmentVariable("TND_CUT_DIST"), out var cd) ? cd : 1200;
+        private static readonly int[] WorldPositions = [Array.IndexOf(Positions, 0x800EA690u), Array.IndexOf(Positions, 0x800EA234u)];
+        public static int Cuts;
+
+        public static int Jump(CameraState a, CameraState b)
+        {
+            long best = 0;
+            foreach (var k in WorldPositions)
+            {
+                if (k < 0) continue;
+                long dx = a._p[k][0] - b._p[k][0], dy = a._p[k][1] - b._p[k][1], dz = a._p[k][2] - b._p[k][2];
+                best = Math.Max(best, dx * dx + dy * dy + dz * dz);
+            }
+            return (int)Math.Sqrt(best);
+        }
+
+        public static bool IsCut(CameraState a, CameraState b)
+        {
+            foreach (var k in WorldPositions)
+            {
+                if (k < 0) continue;
+                long dx = a._p[k][0] - b._p[k][0], dy = a._p[k][1] - b._p[k][1], dz = a._p[k][2] - b._p[k][2];
+                if (dx * dx + dy * dy + dz * dz > (long)CutDist * CutDist) return true;
+            }
+            // or the view turned more than 90 degrees at once (the final camera matrix's forward row)
+            var mf = Array.IndexOf(Matrices, 0x800EB3ECu);
+            if (mf >= 0)
+            {
+                var ma = a._m[mf];
+                var mb = b._m[mf];
+                double dot = ma[6] * (double)mb[6] + ma[7] * (double)mb[7] + ma[8] * (double)mb[8];
+                double la = Math.Sqrt(ma[6] * (double)ma[6] + ma[7] * (double)ma[7] + ma[8] * (double)ma[8]);
+                double lb = Math.Sqrt(mb[6] * (double)mb[6] + mb[7] * (double)mb[7] + mb[8] * (double)mb[8]);
+                if (la > 1 && lb > 1 && dot / (la * lb) < 0) return true;
+            }
+            return false;
+        }
+
         public static void Write(IMemory m, CameraState? p0, CameraState a, CameraState b, CameraState? p3, float t)
         {
+            if (IsCut(a, b))
+            {
+                Cuts++;
+                Write(m, b, b, 1f);
+                return;
+            }
+            if (p0 != null && IsCut(p0, a)) p0 = null;
+            if (p3 != null && IsCut(b, p3)) p3 = null;
             if (p0 == null || p3 == null || !Smooth)
             {
                 Write(m, a, b, t);
