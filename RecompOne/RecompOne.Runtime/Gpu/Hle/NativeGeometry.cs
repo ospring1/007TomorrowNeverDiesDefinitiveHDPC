@@ -153,7 +153,9 @@ public static class NativeGeometry
     // how far the exact point may lie from its rounded screen word (the GTE's division is off by a little more
     // than a pixel at times: the sky's points at the screen's sides); RECOMPONE_ANCHOR_FIT overrides it
     private static readonly float FitTolerance = float.TryParse(Environment.GetEnvironmentVariable("RECOMPONE_ANCHOR_FIT"),
-        System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ft) ? ft : 1.5f;
+        System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ft) ? ft
+        // (1.5 measured with the decoupled rendering; the stable 20 fps mode keeps whole-pixel corners: 1)
+        : Environment.GetEnvironmentVariable("TND_RENDER_REPLAY") == "1" ? 1.5f : 1f;
 
     private static bool Fits(float projected, int word) =>
         MathF.Abs(projected - word) <= FitTolerance ||(word <= -1024 && projected <= -1023f) || (word >= 1023 && projected >= 1022f);
@@ -264,7 +266,10 @@ public static class NativeGeometry
         if (list.Count < 32) list.Add(v);
     }
 
-    public static readonly bool ResolveEnabled = Environment.GetEnvironmentVariable("RECOMPONE_NO_RESOLVE") != "1";
+    // (only with the decoupled rendering, where it was measured: the stable 20 fps mode keeps the console's
+    // whole-pixel corners, and some corners given a sub-pixel point there opened cracks between polygons)
+    public static readonly bool ResolveEnabled = Environment.GetEnvironmentVariable("RECOMPONE_NO_RESOLVE") != "1" &&
+                                                 Environment.GetEnvironmentVariable("TND_RENDER_REPLAY") == "1";
 
     // the point on this word nearest to `near` (camera space), if it lies within `reach` and is the only one there
     public static bool TryResolve(uint word, ReadOnlySpan<Vector3> near, float reach, int transform, out NativeVertex vertex)
