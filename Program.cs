@@ -68,6 +68,7 @@ var buildStamp = new[] { "tomorrowneverdies.dll", "RecompOne.Runtime.dll", "Reco
 var title = $"007 Tomorrow Never Dies PC  (build {buildStamp})";
 
 RecompOne.Runtime.Runtime.UserInterface = RecompOne.UI.BigPicture.UserInterfaces.Create();
+TomorrowNeverDies.SavesMenu.Register();
 
 var asm = System.Reflection.Assembly.GetExecutingAssembly();
 

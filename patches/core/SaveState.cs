@@ -40,8 +40,32 @@ public static class SaveState
         }
     }
 
-    private static string FileFor(string overlay) =>
-        Path.Combine(AppContext.BaseDirectory, "savestates", overlay.Replace("_ptbr", "", StringComparison.OrdinalIgnoreCase) + ".sav");
+    // slot 0 = the quick one (F5/F8, savestates/<level>.sav; TND_SAVESTATE_FILE overrides it: tests use their own
+    // file, never the player's); slots 1..Slots from the Saves menu: savestates/<level>_slotN.sav
+    public const int Slots = 8;
+    private static readonly string? QuickOverride = Environment.GetEnvironmentVariable("TND_SAVESTATE_FILE");
+    private static int _slot;
+
+    public static string FileFor(string overlay, int slot = -1)
+    {
+        if (slot < 0) slot = _slot;
+        var level = overlay.Replace("_ptbr", "", StringComparison.OrdinalIgnoreCase);
+        if (slot == 0 && !string.IsNullOrEmpty(QuickOverride)) return QuickOverride;
+        return Path.Combine(AppContext.BaseDirectory, "savestates", slot == 0 ? level + ".sav" : $"{level}_slot{slot}.sav");
+    }
+
+    // the Saves menu: the level a state can be taken in now, and what a slot holds
+    public static bool Available => FrameFunctions.ContainsKey(Dispatcher.LastOverlayName);
+
+    public static DateTime? SlotTime(int slot)
+    {
+        var path = FileFor(Dispatcher.LastOverlayName, slot);
+        return File.Exists(path) ? File.GetLastWriteTime(path) : null;
+    }
+
+    public static void RequestSave(int slot) { _slot = slot; SaveRequested = true; }
+
+    public static void RequestLoad(int slot) { _slot = slot; LoadRequested = true; }
 
     private static bool _announced;
 
@@ -52,14 +76,16 @@ public static class SaveState
             _announced = true;
             Console.WriteLine($"[savestate] ready in {Dispatcher.LastOverlayName} (F5 save, F8 load)");
         }
-        if (RecompOne.Runtime.Host.InputManager.SaveStateKey) { RecompOne.Runtime.Host.InputManager.SaveStateKey = false; SaveRequested = true; }
-        if (RecompOne.Runtime.Host.InputManager.LoadStateKey) { RecompOne.Runtime.Host.InputManager.LoadStateKey = false; LoadRequested = true; }
+        if (RecompOne.Runtime.Host.InputManager.SaveStateKey) { RecompOne.Runtime.Host.InputManager.SaveStateKey = false; RequestSave(0); }
+        if (RecompOne.Runtime.Host.InputManager.LoadStateKey) { RecompOne.Runtime.Host.InputManager.LoadStateKey = false; RequestLoad(0); }
         // (tests: save=1 / load=1 in live.cfg, once per change of the file)
-        if (LiveProbe.Enabled && (LiveProbe.Flag("save") || LiveProbe.Flag("load")) && _liveVersion != LiveProbe.Version)
+        if (LiveProbe.Enabled && (LiveProbe.Flag("save") || LiveProbe.Flag("load") || LiveProbe.Int("saveslot") > 0 || LiveProbe.Int("loadslot") > 0) && _liveVersion != LiveProbe.Version)
         {
             _liveVersion = LiveProbe.Version;
-            SaveRequested |= LiveProbe.Flag("save");
-            LoadRequested |= LiveProbe.Flag("load");
+            if (LiveProbe.Flag("save")) RequestSave(0);
+            if (LiveProbe.Flag("load")) RequestLoad(0);
+            if (LiveProbe.Int("saveslot") > 0) RequestSave(LiveProbe.Int("saveslot"));
+            if (LiveProbe.Int("loadslot") > 0) RequestLoad(LiveProbe.Int("loadslot"));
         }
         if (SaveRequested)
         {

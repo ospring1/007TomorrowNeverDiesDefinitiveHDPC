@@ -1,5 +1,33 @@
 {
     "strings": {
+        "saves.menu": {
+            "en": "Saves",
+            "pt-BR": "Saves"
+        },
+        "saves.slot": {
+            "en": "Slot",
+            "pt-BR": "Slot"
+        },
+        "saves.save": {
+            "en": "Save",
+            "pt-BR": "Salvar"
+        },
+        "saves.load": {
+            "en": "Load",
+            "pt-BR": "Carregar"
+        },
+        "saves.empty": {
+            "en": "(empty)",
+            "pt-BR": "(vazio)"
+        },
+        "saves.quick_hint": {
+            "en": "Quick save: F5 save, F8 load",
+            "pt-BR": "Save rápido: F5 salva, F8 carrega"
+        },
+        "saves.unavailable": {
+            "en": "Save states work in mission 05 for now",
+            "pt-BR": "Os saves funcionam na missão 05 por enquanto"
+        },
         "widescreen.aspect": {
             "en": "Aspect ratio",
             "pt-BR": "Proporção de tela"

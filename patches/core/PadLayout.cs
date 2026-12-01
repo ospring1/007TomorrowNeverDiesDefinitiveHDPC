@@ -118,13 +118,14 @@ public static class PadLayout
 
             // held: the list is open (Triangle); the item list takes Triangle + Left once first
             var e = now - s.Since;
-            var pass = state & (Controller.Up | Controller.Down); // the d-pad's up/down (active low)
             state |= dpad;
             state &= unchecked((ushort)~Controller.Triangle);
             if (s.Items && e < OpenMs) return state;
             if (s.Items && e < OpenMs + StepMs) return (ushort)(state & ~Controller.Left);
-            var up = (pass & Controller.Up) == 0;
-            var dn = (pass & Controller.Down) == 0;
+            // the physical d-pad only: the left stick's walking also holds Up/Down (walking forward stepped the
+            // list, so RB never switched while walking; same as W/S with the keyboard macros)
+            var up = InputManager.PadDown(DpadUp);
+            var dn = InputManager.PadDown(DpadDown);
             if (up || dn) s.Stepped = true;
             if (up) state &= unchecked((ushort)~Controller.Up);
             if (dn) state &= unchecked((ushort)~Controller.Down);
