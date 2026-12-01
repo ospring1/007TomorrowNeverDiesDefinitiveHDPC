@@ -207,6 +207,45 @@ public sealed partial class Gpu
             }
         }
 
+        // corners whose word is ambiguous (clamped off-screen corners): the point next to the polygon's exact corners
+        if (Hle.NativeGeometry.ResolveEnabled && tex)
+        {
+            int exact = 0;
+            var centre = System.Numerics.Vector3.Zero;
+            for (var i = 0; i < n; i++)
+                if (v[i].Precise) { exact++; centre += v[i].Camera; }
+            if (exact > 0 && exact < n)
+            {
+                centre /= exact;
+                var spread = 0f;
+                for (var i = 0; i < n; i++)
+                    if (v[i].Precise) spread = MathF.Max(spread, System.Numerics.Vector3.Distance(v[i].Camera, centre));
+                var reach = (spread * 4f + 2f * centre.Z + 500f) * exact;
+                Span<System.Numerics.Vector3> known = stackalloc System.Numerics.Vector3[4];
+                var nk = 0;
+                var transform = int.MinValue;
+                for (var i = 0; i < n; i++)
+                {
+                    if (!v[i].Precise) continue;
+                    known[nk++] = v[i].Camera;
+                    transform = transform == int.MinValue || transform == v[i].Transform ? v[i].Transform : int.MaxValue;
+                }
+                if (transform == int.MaxValue) transform = int.MinValue; // (corners of several transforms: no preference)
+                for (var i = 0; i < n; i++)
+                {
+                    if (v[i].Precise || !Hle.NativeGeometry.TryResolve(words[i], known[..nk], reach, transform, out var r)) continue;
+                    v[i].Px = _drawOffsetX + r.Screen.X;
+                    v[i].Py = _drawOffsetY + r.Screen.Y;
+                    v[i].Pw = r.Camera.Z;
+                    v[i].Camera = r.Camera;
+                    v[i].Transform = r.Transform;
+                    v[i].Native = v[i].Precise = v[i].PreciseW = true;
+                    v[i].IgnoreDepth = r.IgnoreDepth;
+                    if (ParityPolys != null) _how[i] = 'R';
+                }
+            }
+        }
+
         if (tex)
         {
             // how many corners are placed at their exact (sub-pixel) projection
@@ -229,6 +268,36 @@ public sealed partial class Gpu
                 for (var i = 0; i < n; i++)
                     sb.Append($" ({v[i].X},{v[i].Y} {_how[i]}{(v[i].Precise ? $" p={v[i].Px:F1},{v[i].Py:F1} w={v[i].Pw:F0}" : "")})");
                 ParityPolys[half][key] = (mask, sb.ToString());
+            }
+            if (ExplainBig && imprecise > 0 && imprecise < n && Dispatch.Dispatcher.LastOverlayName.StartsWith("level") && ++_bigCount % 25 == 0 && _bigLogs < 60)
+            {
+                int bx0 = int.MaxValue, bx1 = int.MinValue, by0 = int.MaxValue, by1 = int.MinValue;
+                for (var i = 0; i < n; i++) { bx0 = Math.Min(bx0, v[i].X); bx1 = Math.Max(bx1, v[i].X); by0 = Math.Min(by0, v[i].Y); by1 = Math.Max(by1, v[i].Y); }
+                if ((bx1 - bx0) * (by1 - by0) > 6000)
+                {
+                    _bigLogs++;
+                    var sb = new System.Text.StringBuilder($"[big] #{_bigCount} resolved={Hle.NativeGeometry.Resolved} parity={Parity} clut={clut:X4} t={(Environment.TickCount64 - Dispatch.Dispatcher.LastOverlayTicks) / 1000.0:F1}s base=0x{_fifoBase:X8}");
+                    for (var i = 0; i < n; i++)
+                        sb.Append(v[i].Precise ? $" [ok {v[i].Px:F1},{v[i].Py:F1} z{v[i].Pw:F0}]" : $" [{Hle.NativeGeometry.Explain(words[i])}]");
+                    Console.WriteLine(sb.ToString());
+                }
+            }
+            if (ZCheck && imprecise == 0 && n >= 3 && _zLogs < 60)
+            {
+                float zmin = float.MaxValue, zmax = 0f;
+                int sx0 = int.MaxValue, sx1 = int.MinValue, sy0 = int.MaxValue, sy1 = int.MinValue;
+                for (var i = 0; i < n; i++)
+                {
+                    zmin = MathF.Min(zmin, v[i].Pw); zmax = MathF.Max(zmax, v[i].Pw);
+                    sx0 = Math.Min(sx0, v[i].X); sx1 = Math.Max(sx1, v[i].X); sy0 = Math.Min(sy0, v[i].Y); sy1 = Math.Max(sy1, v[i].Y);
+                }
+                if (zmin > 0f && zmax / zmin > 2.5f && sx1 - sx0 < 80 && sy1 - sy0 < 80)
+                {
+                    _zLogs++;
+                    var sb = new System.Text.StringBuilder($"[zcheck] parity={Parity} clut={clut:X4} tp=({_texPageX},{_texPageY}) t={(Environment.TickCount64 - Dispatch.Dispatcher.LastOverlayTicks) / 1000.0:F1}s");
+                    for (var i = 0; i < n; i++) sb.Append($" ({v[i].X},{v[i].Y} z{v[i].Pw:F0})");
+                    Console.WriteLine(sb.ToString());
+                }
             }
             if (ExplainClut == clut) { if (Parity < 2) { _explainViewTotal += n; _explainViewImprecise += imprecise; } else { _explainGameTotal += n; _explainGameImprecise += imprecise; } }
             if (ExplainClut == clut && (_explainViewTotal + _explainGameTotal) % 20000 < n)
@@ -275,6 +344,24 @@ public sealed partial class Gpu
                     v[i].Native = v[i].Precise = v[i].PreciseW = false;
                     v[i].Transform = 0;
                 }
+        }
+
+        // diagnostics: TND_SHOW_IMPRECISE=1 tints textured polygons with a corner left at whole pixels (magenta:
+        // some corners, green: none had a 3D point)
+        if (ShowImprecise && tex)
+        {
+            var exact = 0;
+            for (var i = 0; i < n; i++) if (v[i].Precise) exact++;
+            if (exact < n)
+            {
+                raw = false;
+                for (var i = 0; i < n; i++)
+                {
+                    v[i].R = exact == 0 ? 40 : 255;
+                    v[i].G = exact == 0 ? 255 : 0;
+                    v[i].B = exact == 0 ? 40 : 255;
+                }
+            }
         }
 
         // diagnostics: TND_WATCH_SKY=1 reports who writes the packet of the first 2D sky tile seen
@@ -882,7 +969,12 @@ public sealed partial class Gpu
     // TND_EXPLAIN_CLUT=hex (diagnostics): why the corners of that palette's polygons find no 3D point
     private static readonly int ExplainClut = Environment.GetEnvironmentVariable("TND_EXPLAIN_CLUT") is { Length: > 0 } ec ? Convert.ToInt32(ec.Split(',')[0], 16) : -1;
     private static readonly long ExplainAfter = Environment.GetEnvironmentVariable("TND_EXPLAIN_CLUT") is { } ea && ea.Contains(',') ? long.Parse(ea.Split(',')[1]) : 14000;
-    private static int _explainLogs, _explainSkip;
+    private static int _explainLogs, _explainSkip, _zLogs;
+    // TND_ZCHECK=1 (diagnostics): small polygons whose corners' depths disagree (a corner given another object's point)
+    private static readonly bool ExplainBig = Environment.GetEnvironmentVariable("TND_EXPLAIN_BIG") == "1";
+    private static int _bigLogs, _bigCount;
+    private static readonly bool ShowImprecise =Environment.GetEnvironmentVariable("TND_SHOW_IMPRECISE") == "1";
+    private static readonly bool ZCheck =Environment.GetEnvironmentVariable("TND_ZCHECK") == "1";
     private static long _explainViewTotal, _explainViewImprecise, _explainGameTotal, _explainGameImprecise;
     public static Dictionary<int, int>? ImpreciseStats =Environment.GetEnvironmentVariable("TND_IMPRECISE_LOG") == "1" ? new() : null;
 

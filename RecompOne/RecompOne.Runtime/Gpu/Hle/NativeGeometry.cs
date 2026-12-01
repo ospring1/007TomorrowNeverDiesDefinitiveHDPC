@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 
 namespace RecompOne.Runtime.Hle;
 
@@ -240,8 +240,97 @@ public static class NativeGeometry
     {
         if (!Enabled) return;
         _gridDirty = true;
-        if (_anchors.TryGetValue(word, out var existing) && !Same(in existing, in vertex)) _conflicts.Add(word);
+        if (_anchors.TryGetValue(word, out var existing) && !Same(in existing, in vertex))
+        {
+            if (_conflicts.Add(word)) AddCandidate(_multi, word, in existing);
+            AddCandidate(_multi, word, in vertex);
+        }
+        else if (_conflicts.Contains(word)) AddCandidate(_multi, word, in vertex);
         _anchors[word] = vertex;
+    }
+
+    // ---- ambiguous words: every point projected onto them, resolved by the polygon's other corners ----
+    // A corner far off the screen is clamped by the GTE to the edge of its range (+-1023/-1024), so many points of
+    // the ground share that word: a conflict, the corner had no 3D point and the whole (large, near) ground quad
+    // was drawn another way while its corner went in and out of the clamp (the opening's ground "zooming"). The
+    // points of such a word are kept; the one next to the polygon's own exact corners is taken, when no other is
+    // nearly as close.
+    private static Dictionary<uint, List<NativeVertex>> _multi = new(), _staleMulti = new(), _olderMulti = new();
+    public static long Resolved;
+
+    private static void AddCandidate(Dictionary<uint, List<NativeVertex>> into, uint word, in NativeVertex v)
+    {
+        if (!into.TryGetValue(word, out var list)) into[word] = list = [];
+        if (list.Count < 32) list.Add(v);
+    }
+
+    public static readonly bool ResolveEnabled = Environment.GetEnvironmentVariable("RECOMPONE_NO_RESOLVE") != "1";
+
+    // the point on this word nearest to `near` (camera space), if it lies within `reach` and is the only one there
+    public static bool TryResolve(uint word, ReadOnlySpan<Vector3> near, float reach, int transform, out NativeVertex vertex)
+    {
+        vertex = default;
+        if (!Enabled || !ResolveEnabled) return false;
+        int x = (short)word, y = (short)(word >> 16);
+        var cands = Candidates;
+        cands.Clear();
+        for (var g = 0; g < 3; g++)
+        {
+            if (g == 2 && (Legacy || !OlderAnchors)) continue;
+            var (single, multi) = g switch { 0 => (_anchors, _multi), 1 => (_staleAnchors, _staleMulti), _ => (_olderAnchors, _olderMulti) };
+            if (multi.TryGetValue(word, out var list))
+                foreach (var c in list)
+                    if (c.Camera.Z > 0f && FitsWord(in c, x, y)) cands.Add(c);
+            if (single.TryGetValue(word, out var s) && s.Camera.Z > 0f && FitsWord(in s, x, y)) cands.Add(s);
+        }
+        if (cands.Count == 0) { Why(word, "none"); return false; }
+        // the polygon's own transform first (an enemy's foot on the ground's corner is projected with its own)
+        if (transform != int.MinValue && cands.Exists(c => c.Transform == transform)) cands.RemoveAll(c => c.Transform != transform);
+        var best = float.MaxValue;
+        var pick = -1;
+        for (var i = 0; i < cands.Count; i++)
+        {
+            var d = Sum(cands[i].Camera, near);
+            if (d < best) { best = d; pick = i; }
+        }
+        if (best > reach) { Why(word, $"far best={best:F0} reach={reach:F0} n={cands.Count}"); return false; }
+        // no other point nearly as close (the same point seen in several generations counts once)
+        var chosen = cands[pick];
+        for (var i = 0; i < cands.Count; i++)
+        {
+            var c = cands[i];
+            // (the same point a frame apart counts as the same)
+            if (Vector3.Distance(c.Camera, chosen.Camera) < 0.1f * best / near.Length) continue;
+            if (Sum(c.Camera, near) < best * 1.25f) { Why(word, $"rival best={best:F0} other={Sum(c.Camera, near):F0} n={cands.Count}"); return false; }
+        }
+        vertex = chosen;
+        Resolved++;
+        return true;
+    }
+
+    private static readonly List<NativeVertex> Candidates = [];
+    private static readonly bool WhyLog = Environment.GetEnvironmentVariable("RECOMPONE_RESOLVE_LOG") == "1";
+    private static int _whyLogs;
+    private static void Why(uint word, string reason)
+    {
+        if (WhyLog && _whyLogs++ < 80 && Explain(word) is var e && !e.Contains(" z-")) Console.WriteLine($"[resolve] {reason} {e}");
+    }
+
+    private static float Sum(Vector3 p, ReadOnlySpan<Vector3> near)
+    {
+        var s = 0f;
+        foreach (var q in near) s += Vector3.Distance(p, q);
+        return s;
+    }
+
+    private static bool FitsWord(in NativeVertex v, int x, int y)
+    {
+        // (with one axis clamped the GTE's other one is off by a little more)
+        var clamped = x <= -1024 || x >= 1023 || y <= -1024 || y >= 1023;
+        // (and the further off the screen, the more: up to ~2 pixels at 900)
+        var tol = clamped ? 4f : FitTolerance + Math.Max(0, Math.Max(Math.Abs(x), Math.Abs(y)) - 512) / 150f;
+        bool Axis(float p, int w) => MathF.Abs(p - w) <= tol || (w <= -1024 && p <= -1023f) || (w >= 1023 && p >= 1022f);
+        return Axis(v.Screen.X, x) && Axis(v.Screen.Y, y);
     }
 
     public static bool TryAnchor(int x, int y, out NativeVertex vertex)
@@ -336,6 +425,8 @@ public static class NativeGeometry
         _anchors.Clear();
         (_olderConflicts, _staleConflicts, _conflicts) = (_staleConflicts, _conflicts, _olderConflicts);
         _conflicts.Clear();
+        (_olderMulti, _staleMulti, _multi) = (_staleMulti, _multi, _olderMulti);
+        _multi.Clear();
         lock (LightGate)
         {
             (_lights, _finishedLights) = (_finishedLights, _lights);
@@ -350,6 +441,7 @@ public static class NativeGeometry
         internal readonly Dictionary<uint, Entry> Vertices = new();
         internal readonly Dictionary<uint, NativeVertex> Anchors = new();
         internal readonly HashSet<uint> Conflicts = [];
+        internal readonly Dictionary<uint, List<NativeVertex>> Multi = new();
     }
 
     public static void Save(State into)
@@ -360,6 +452,8 @@ public static class NativeGeometry
         foreach (var kv in _anchors) into.Anchors[kv.Key] = kv.Value;
         into.Conflicts.Clear();
         into.Conflicts.UnionWith(_conflicts);
+        into.Multi.Clear();
+        foreach (var kv in _multi) into.Multi[kv.Key] = [.. kv.Value];
     }
 
     public static void Load(State from)
@@ -370,6 +464,8 @@ public static class NativeGeometry
         foreach (var kv in from.Anchors) _anchors[kv.Key] = kv.Value;
         _conflicts.Clear();
         _conflicts.UnionWith(from.Conflicts);
+        _multi.Clear();
+        foreach (var kv in from.Multi) _multi[kv.Key] = [.. kv.Value];
     }
 
     // decoupled rendering: told the address of every projected point stored (to move a layer afterwards)
