@@ -1,4 +1,4 @@
-﻿using RecompOne.Runtime.Memory;
+using RecompOne.Runtime.Memory;
 using RecompOne.Runtime.Updates;
 using Recompiled;
 using RecompOne.Runtime.Dispatch;
@@ -17,6 +17,32 @@ using RecompOne.Runtime.Dispatch;
             var key = line[..eq].Trim();
             if (Environment.GetEnvironmentVariable(key) == null) Environment.SetEnvironmentVariable(key, line[(eq + 1)..].Trim());
         }
+
+    // TND_RENDER_REPLAY=auto: the frame rate chosen in the video menu decides at start - "game's original FPS"
+    // (display.fps 0) runs the game as it is (20 fps, the stable mode), anything above it the 240 Hz redraw
+    if (Environment.GetEnvironmentVariable("TND_RENDER_REPLAY") == "auto")
+    {
+        var fps = 0;
+        if (int.TryParse(Environment.GetEnvironmentVariable("RECOMPONE_FPS"), out var forced)) fps = forced;
+        else
+            try
+            {
+                var settings = Path.Combine(AppContext.BaseDirectory, "settings.json");
+                if (File.Exists(settings))
+                {
+                    using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(settings));
+                    if (doc.RootElement.TryGetProperty("options", out var options) &&
+                        options.TryGetProperty("display.fps", out var value) && value.TryGetInt32(out var chosen)) fps = chosen;
+                }
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"[launch] settings not read ({e.Message}): game's original FPS");
+            }
+        // (the game logic runs at 20 fps: 20 or less leaves nothing to draw in between)
+        Environment.SetEnvironmentVariable("TND_RENDER_REPLAY", fps > 20 ? "1" : "0");
+        Console.WriteLine($"[launch] frame rate {(fps > 20 ? fps + " fps: redraw" : "original: game as it is")}");
+    }
 }
 
 // before anything touches the settings, so the game's defaults are the ones written on first boot

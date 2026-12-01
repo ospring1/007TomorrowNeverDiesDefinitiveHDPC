@@ -934,17 +934,17 @@
       "fr-FR": "Frame rate"
     },
     "settings.display.frame_rate_native": {
-      "en": "Same as the game",
-      "pt-BR": "Igual ao jogo",
-      "es-419": "Igual al juego",
-      "ja-JP": "Same as the game",
+      "en": "Game's original FPS",
+      "pt-BR": "FPS original do jogo",
+      "es-419": "FPS original del juego",
+      "ja-JP": "Game's original FPS",
       "zh-CN": "与原游戏相同",
       "fr-FR": "Comme le jeu d'origine"
     },
     "settings.display.frame_rate_hint": {
-      "en": "Display rate. above the game own frames are interpolated.",
-      "pt-BR": "Taxa de exibição. acima da do jogo os quadros são interpolados.",
-      "es-419": "Tasa de pantalla. encima de la del juego los cuadros se interpolan.",
+      "en": "Display rate. above the game own frames are interpolated. Switching between the original FPS and a higher one applies when the game restarts.",
+      "pt-BR": "Taxa de exibição. acima da do jogo os quadros são interpolados. Trocar entre o FPS original e um maior vale ao reiniciar o jogo.",
+      "es-419": "Tasa de pantalla. encima de la del juego los cuadros se interpolan. Cambiar entre los FPS originales y uno mayor se aplica al reiniciar el juego.",
       "ja-JP": "Display rate. above the game own frames are interpolated.",
       "zh-CN": "显示刷新率。超过原作游戏原生帧率的部分通过插值生成。",
       "fr-FR": "Framerate du jeu. Aller au delà de celui d'origine utilise l'interpolation. "
