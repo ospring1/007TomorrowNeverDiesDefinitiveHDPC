@@ -18,6 +18,9 @@ using RecompOne.Runtime.Dispatch;
             if (Environment.GetEnvironmentVariable(key) == null) Environment.SetEnvironmentVariable(key, line[(eq + 1)..].Trim());
         }
 
+    // the game logic runs at 20 fps: a menu rate up to 20 is its own (no interpolation)
+    RecompOne.Runtime.Interp.Interp.NativeCeiling = 20;
+
     // TND_RENDER_REPLAY=auto: the frame rate chosen in the video menu decides at start - "game's original FPS"
     // (display.fps 0) runs the game as it is (20 fps, the stable mode), anything above it the 240 Hz redraw
     if (Environment.GetEnvironmentVariable("TND_RENDER_REPLAY") == "auto")
@@ -41,9 +44,9 @@ using RecompOne.Runtime.Dispatch;
             }
         // (the game logic runs at 20 fps: 20 or less leaves nothing to draw in between)
         Environment.SetEnvironmentVariable("TND_RENDER_REPLAY", fps > 20 ? "1" : "0");
-        // and nothing interpolated at all: a target of 20 still started the old interpolation (the Bond in
-        // pieces, the sky trembling); the stable mode is the game's own frames only
-        if (fps <= 20) Environment.SetEnvironmentVariable("RECOMPONE_FPS", "0");
+        // and nothing interpolated at all in the original mode (a target of 20 started the old interpolation: the
+        // Bond in pieces, the sky trembling); a change in the menu across that line asks for a restart
+        RecompOne.Runtime.Interp.Interp.StartedInterpolated = fps > 20;
         Console.WriteLine($"[launch] frame rate {(fps > 20 ? fps + " fps: redraw" : "original: game as it is")}");
     }
 }

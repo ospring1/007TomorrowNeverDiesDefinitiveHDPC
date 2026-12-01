@@ -45,6 +45,7 @@ public static class PadLayout
         public readonly bool Items = items;
         public long Since = -1;     // pressed at (ms), -1 = up
         public bool Stepped;        // the d-pad stepped the list while held
+        public bool Blocked;        // pressed while aiming: ignored until released
     }
 
     private static readonly Shoulder ItemShoulder = new(LeftShoulder, true);
@@ -81,9 +82,26 @@ public static class PadLayout
             return (ushort)((state | dpad | Controller.Triangle) & ~buttons);
         }
 
+        // while aiming (LT, or any sight open) LB/RB lean left/right: the strafe buttons lean in sniper mode
+        var aiming = (state & Controller.R1) == 0 || MouseLook.SightActive;
+        if (aiming)
+        {
+            // (a press made while aiming is no list action, also after the sight closes, until released)
+            foreach (var b in new[] { ItemShoulder, WeaponShoulder })
+            {
+                b.Since = -1;
+                if (InputManager.PadDown(b.Button)) b.Blocked = true;
+            }
+            if (InputManager.PadDown(LeftShoulder)) state &= unchecked((ushort)~Controller.L2);
+            if (InputManager.PadDown(RightShoulder)) state &= unchecked((ushort)~Controller.R2);
+            return state;
+        }
+
         foreach (var s in new[] { ItemShoulder, WeaponShoulder })
         {
             var down = InputManager.PadDown(s.Button);
+            if (!down) s.Blocked = false;
+            if (s.Blocked) continue;
             if (down && s.Since < 0)
             {
                 s.Since = now;

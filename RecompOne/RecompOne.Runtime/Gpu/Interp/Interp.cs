@@ -35,6 +35,15 @@ public static class Interp
 
     public static int TargetFps { get; private set; }
 
+    // set by a game: rates up to this are its own frame rate (no interpolation)
+    public static int NativeCeiling { get; set; }
+
+    // set by a game that chooses its rendering mode when it starts: whether it started interpolated. A change
+    // in the menu across that line needs a restart.
+    public static bool? StartedInterpolated { get; set; }
+
+    public static bool NeedsRestart(int fps) => StartedInterpolated is { } s && s != (fps > NativeCeiling);
+
     public static bool Requested => TargetFps != Native;
 
     public static bool Available => Hle.NativeGeometry.Enabled;
@@ -63,6 +72,10 @@ public static class Interp
         }
 
         TargetFps = Features.FrameInterpolation ? InterpOptions.TargetFps.Value : Native;
+        // a rate up to the game's own leaves nothing to draw in between: the game as it is
+        if (TargetFps <= NativeCeiling) TargetFps = Native;
+        // a game that picks its rendering mode at start: started in its original mode, it stays there
+        if (StartedInterpolated == false) TargetFps = Native;
         // RECOMPONE_FPS=n (launchers): overrides the setting for this run
         if (int.TryParse(Environment.GetEnvironmentVariable("RECOMPONE_FPS"), out var fps) && fps >= 0) TargetFps = fps;
     }

@@ -103,8 +103,12 @@ public static class DisplayPage
             if (Ui.Slider("##frame-rate", ref index, 0, steps.Length - 1, StepLabel(steps[index]),
                     Localization.T("settings.display.frame_rate_hint")))
             {
+                var before = InterpOptions.TargetFps.Value;
                 InterpOptions.TargetFps.Value = steps[Math.Clamp(index, 0, steps.Length - 1)];
                 HostWindow.RefreshVSync();
+                // the game picks its mode at start: crossing between its original rate and a higher one
+                if (Interp.NeedsRestart(InterpOptions.TargetFps.Value) && !Interp.NeedsRestart(before))
+                    NoticePopup.Show(Localization.T("common.restart_required"));
             }
 
             ImGui.Spacing();
