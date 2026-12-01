@@ -68,8 +68,13 @@ public static class DefaultControls
             // W / stick up raise the sight while aiming (the game would lower it)
             FlipAimVertical = Environment.GetEnvironmentVariable("TND_AIM_FLIGHT") != "1",
             // while aiming WASD / arrows / strafe do not move or lean the sight (Q/E still lean)
-            AimBlockedButtons = (ushort)(Controller.Up | Controller.Down | Controller.Left | Controller.Right | Controller.L2 | Controller.R2)
+            AimBlockedButtons = (ushort)(Controller.Up | Controller.Down | Controller.Left | Controller.Right | Controller.L2 | Controller.R2),
+            // controller like a shooter: left stick walks/strafes, right stick turns/aims (TND_PAD_CLASSIC=1: the
+            // left stick is the d-pad, as before)
+            FpsSticks = Environment.GetEnvironmentVariable("TND_PAD_CLASSIC") != "1",
+            StickAimSpeed = EnvFloat("TND_PAD_AIM_SPEED", 0.6f)
         };
+        PadLayout.Register();
     }
 
     // hold Triangle, tap the direction while still holding it, then let go; each step spans 2+ frames at 20 fps

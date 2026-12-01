@@ -150,6 +150,8 @@ public static unsafe class InputManager
         PollGamepads(ref state);
         FlipAimVertical(ref state);
         ApplyDigitalLook(ref state);
+        // a game's own controller layer (held-button combos, sticks as buttons): port 1, controller connected
+        if (GamepadLayer != null && _pad0 != null) state.State = GamepadLayer(state.State);
         // RECOMPONE_STICK_TEST=lx,ly,rx,ry (diagnostics): hold the sticks at these values
         if (StickTest is { } st) state.Sticks = st;
         if (!_gameInput) return;
@@ -647,6 +649,7 @@ public static unsafe class InputManager
     private static ushort _pulseBits;
     private static long _frameTicks;
     private static double _frameMs = 50.0;        // measured length of a game frame
+    private static long _stickTicks;              // last stick reading (FpsSticks: native aim speed)
 
     private static void ApplyDigitalLook(ref GameInput input)
     {
@@ -697,11 +700,49 @@ public static unsafe class InputManager
             mouse.X = 0f;
             if (MouseLook.NativePitch) mouse.Y = 0f;
         }
-        var x = mouse.X + Dz(lx) + (aiming ? 0f : Dz(rx));
-        // the game's sight follows the d-pad like a flight stick (Up lowers it): the mouse moves it the way
-        // it is pushed, the left stick keeps the game's own convention
-        // (the left stick's own d-pad presses were flipped already while aiming: same direction here)
-        var y = -mouse.Y + (aiming && look.FlipAimVertical ? -Dz(ly) : Dz(ly));
+        float x, y;
+        if (look.FpsSticks)
+        {
+            // like a PC shooter: the left stick walks and strafes (held buttons), the right stick turns / aims
+            var nowTicks = System.Diagnostics.Stopwatch.GetTimestamp();
+            var dt = _stickTicks == 0 ? 0f : (float)((nowTicks - _stickTicks) * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
+            _stickTicks = nowTicks;
+            if (dt > 100f) dt = 0f;
+            float sx = Dz(rx), sy = Dz(ry);
+            if (aiming)
+            {
+                if (MouseLook.NativeYaw)
+                {
+                    // the game turns the sight itself: the stick adds motion like the mouse does
+                    var speed = look.StickAimSpeed * MouseLook.AimSensitivity.Value * dt;
+                    MouseLook.AddYaw(sx * speed);
+                    if (MouseLook.NativePitch) MouseLook.AddPitch((look.InvertY ? -sy : sy) * speed);
+                    sx = 0f;
+                    if (MouseLook.NativePitch) sy = 0f;
+                }
+                x = mouse.X + sx;
+                y = -mouse.Y - (look.InvertY ? -sy : sy);
+            }
+            else
+            {
+                x = mouse.X + sx;
+                y = -mouse.Y;
+                var walk = Dz(ly);
+                var side = Dz(lx);
+                if (walk < 0f) input.State &= unchecked((ushort)~Hardware.Controller.Up);
+                if (walk > 0f) input.State &= unchecked((ushort)~Hardware.Controller.Down);
+                if (side < 0f) input.State &= (ushort)~look.StrafeLeft;
+                if (side > 0f) input.State &= (ushort)~look.StrafeRight;
+            }
+        }
+        else
+        {
+            x = mouse.X + Dz(lx) + (aiming ? 0f : Dz(rx));
+            // the game's sight follows the d-pad like a flight stick (Up lowers it): the mouse moves it the way
+            // it is pushed, the left stick keeps the game's own convention
+            // (the left stick's own d-pad presses were flipped already while aiming: same direction here)
+            y = -mouse.Y + (aiming && look.FlipAimVertical ? -Dz(ly) : Dz(ly));
+        }
 
         _lastX = Total(_accX, x);
         _lastY = Total(_accY, y);
@@ -854,6 +895,15 @@ public static unsafe class InputManager
 
         return Enum.TryParse<Key>(name, out var k) && kb.IsKeyPressed(k);
     }
+
+    // A game patch's controller layer: gets port 1's pad state (active low) after every other input and returns
+    // the state the game reads. PadDown/PadAxis read port 1's controller directly (binding numbers as in the
+    // settings: 0.. buttons, 100/101 triggers, 102.. stick directions; axes 0..3 left x/y, right x/y).
+    public static Func<ushort, ushort>? GamepadLayer;
+
+    public static bool PadDown(int binding) => _pad0 != null && Pressed(_pad0, binding);
+
+    public static float PadAxis(int axis) => _pad0 != null ? Axis(_pad0, axis) : 0f;
 
     private static byte Larger(byte a, byte b) => Math.Abs(a - 128) >= Math.Abs(b - 128) ? a : b;
 

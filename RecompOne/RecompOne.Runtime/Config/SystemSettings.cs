@@ -108,6 +108,9 @@ public sealed class PortSettings
     // a game can provide its own default keyboard layout for port 1
     public static Func<KeyBindings>? PrimaryKeys { get; set; }
 
+    // ... and its own default controller layout (analog pad kind)
+    public static Func<GamepadBindings>? PrimaryAnalog { get; set; }
+
     public static PortSettings Primary()
     {
         return new PortSettings
@@ -115,7 +118,7 @@ public sealed class PortSettings
             Kind = PrimaryKind,
             Keys = PrimaryKeys?.Invoke() ?? new KeyBindings(),
             Digital = new GamepadBindings(),
-            Analog = GamepadBindings.DefaultAnalog()
+            Analog = PrimaryAnalog?.Invoke() ?? GamepadBindings.DefaultAnalog()
         };
     }
 

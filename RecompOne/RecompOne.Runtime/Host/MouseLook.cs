@@ -68,6 +68,15 @@ public sealed class MouseLook
     // stick dead zone for the controller sticks in Digital mode (0-1)
     public float PadDeadzone { get; set; } = 0.25f;
 
+    // Digital mode, controller like a PC shooter: the left stick walks (Up/Down held) and strafes (StrafeLeft/
+    // StrafeRight held), the right stick turns, and while aiming it moves the sight (natively when the game
+    // takes the motion: StickAimSpeed pixels per millisecond at full deflection). Off: the left stick is the
+    // d-pad (walk and turn) and the right stick turns.
+    public bool FpsSticks { get; set; }
+    public ushort StrafeLeft { get; set; } = Hardware.Controller.L2;
+    public ushort StrafeRight { get; set; } = Hardware.Controller.R2;
+    public float StickAimSpeed { get; set; } = 0.6f;
+
     // ---- native yaw: a game patch turns the player itself with the mouse (fine steps, no d-pad) ----
     // While NativeYaw is set (by the game, e.g. only in gameplay), horizontal mouse motion is not turned into
     // d-pad presses but collected here (scaled pixels); the game patch takes it once per game frame.
