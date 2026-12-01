@@ -240,5 +240,5 @@ Testes sem foco de janela: RECOMPONE_PAD_SCRIPT (controle roteirizado) + scratch
 - **Controle de videogame — pedido do usuário (01/12), PENDENTE**:
   - Analógico esquerdo gira o personagem em vez de andar para os lados (strafe): deve mover (frente/trás/lados) e o direito girar/mirar.
   - Layout como FPS atuais ("o meu Black" ou similar — confirmar com o usuário qual jogo/perfil de referência): mirar (gatilho esquerdo), atirar (gatilho direito), agachar, etc.
-  - Itens: LB abre/seleciona itens; armas: RT (confirmar, pois RT também é atirar no padrão FPS). Mantendo o botão pressionado, cima/baixo do direcional troca o item/arma.
+  - Itens: LB; armas: RB. Mantendo o botão pressionado, cima/baixo do direcional troca o item/arma.
 - Ainda a 20 Hz (levantamento): animação do Bond, inimigos (posição e animação), partículas (fogo, neve, bafo), e os ~3 s da íris (só quadros do jogo). O redesenho interpola só a câmera (e a deriva das nuvens).
