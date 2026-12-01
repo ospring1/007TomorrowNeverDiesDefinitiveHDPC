@@ -208,6 +208,9 @@ public static class Runtime
     {
         var now = FrameClock.Now;
         if (now - _idleMark < FrameClock.FrameMs) return;
+        // decoupled rendering: while views are coming (one shown in the last half second) the screen keeps the
+        // last view; composing would show the game's own frame (a camera cut's frame drawn before its scene)
+        if (Interp.Interp.Backend is { HoldsScreen: true }) return;
         
         _idleMark = now;
         HostWindow.Compose(Gpu, false);

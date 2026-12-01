@@ -439,6 +439,8 @@ public sealed class InterpBackend : IGpuBackend
     // the game's frame interval (vertical blanks) as last published
     public double LastSpan => _lastSpan;
 
+    public bool HoldsScreen => Interp.Replay && Environment.TickCount64 - _lastSideTicks < 500;
+
     public bool BeginSide()
     {
         if (!_active || _stash != null) return false;

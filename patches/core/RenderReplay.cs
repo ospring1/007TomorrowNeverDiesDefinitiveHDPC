@@ -30,6 +30,11 @@ public static class RenderReplay
     private static readonly uint CamLogFrom = Environment.GetEnvironmentVariable("TND_CAM_LOG") is { Length: > 2 } r ? Convert.ToUInt32(r.Split('-')[0], 16) : 0x800EA640u;
     private static readonly uint CamLogTo = Environment.GetEnvironmentVariable("TND_CAM_LOG") is { Length: > 2 } r2 ? Convert.ToUInt32(r2.Split('-')[1], 16) : 0x800EA700u;
     private static readonly bool Log = Environment.GetEnvironmentVariable("TND_REPLAY_LOG") == "1";
+    private static readonly string? CutDump = Environment.GetEnvironmentVariable("TND_CUT_DUMP"); // diagnostics: RAM per frame around the cut
+    private static readonly bool CutHoldsScreen =Environment.GetEnvironmentVariable("TND_CUT_SHOW") != "1";
+    private static readonly int CutHoldMs = int.TryParse(Environment.GetEnvironmentVariable("TND_CUT_HOLD_MS"), out var chm) ? chm : 200;
+    private static long _cutHoldUntil;
+    private static readonly bool CutTrace =Environment.GetEnvironmentVariable("TND_CUT_TRACE") == "1"; // diagnostics: the camera around the opening's cuts
     private static int _irisLogs, _fanLogs;
     private static readonly int IrisFans = int.TryParse(Environment.GetEnvironmentVariable("TND_IRIS_FANS"), out var irf) ? irf : 12; // (the iris draws 19..48 per frame, play up to ~7)
     private static int _logs, _diffLogs, _snapFrames, _errors, _readFrames;
@@ -430,8 +435,22 @@ public static class RenderReplay
         if (Log && _fanLogs++ % 20 == 0) Console.WriteLine($"[fans] {fans} at {(Environment.TickCount64 - Dispatcher.LastOverlayTicks) / 1000.0:F1}s");
         var iris = Environment.TickCount64 - RecompOne.Runtime.Gpu.IrisSeen < 300;
         if (Log && iris && _irisLogs++ % 40 == 0) Console.WriteLine($"[replay] iris on screen: game frames only (overlay {Dispatcher.LastOverlayName}, {(Environment.TickCount64 - Dispatcher.LastOverlayTicks) / 1000.0:F1}s)");
+        // a camera cut: no views for its frame (the new shot's scene is not drawn yet: the opening showed the
+        // mission's start for a moment); the screen keeps the previous shot's last view
+        var cutFrame = _hasPrev && CutHoldsScreen && CameraState.IsCut(CamPrev, CamNow);
+        if (cutFrame) _cutHoldUntil = Environment.TickCount64 + CutHoldMs;
         var canReplay = steps > 1 && _hasPrev && backend != null && ot != 0 && EnvFor.ContainsKey(ot) && _envAddr != 0 && !iris &&
-                         !LiveProbe.Flag("noviews");
+                         !cutFrame && Environment.TickCount64 >= _cutHoldUntil && !LiveProbe.Flag("noviews");
+        if (CutDump != null && (Environment.TickCount64 - Dispatcher.LastOverlayTicks) is > 6300 and < 7300)
+        {
+            Directory.CreateDirectory(CutDump);
+            var ram = new byte[0x200000];
+            for (var i = 0; i < ram.Length; i += 4) BitConverter.TryWriteBytes(ram.AsSpan(i), m.ReadU32(0x80000000u + (uint)i));
+            File.WriteAllBytes(Path.Combine(CutDump, $"ram_{RecompOne.Runtime.Interrupts.VBlankCount:D6}_{CamNow.Yaw}.bin"), ram);
+        }
+        if (CutTrace && (Environment.TickCount64 - Dispatcher.LastOverlayTicks) is > 3000 and < 13000)
+            Console.WriteLine($"[drawtrace] {(Environment.TickCount64 - Dispatcher.LastOverlayTicks) / 1000.0:F2}s canReplay={canReplay} steps={steps} hasPrev={_hasPrev} ot=0x{ot:X8} env={EnvFor.ContainsKey(ot)} iris={iris} cut={cutFrame} " +
+                              $"jumpPrev={(_hasPrev ? CameraState.Jump(CamPrev, CamNow) : -1)} turnPrev={(_hasPrev ? CameraState.Turn(CamPrev, CamNow) : -1):F0} yaw={CamNow.Yaw} vblank={RecompOne.Runtime.Interrupts.VBlankCount} f5A9D={m.ReadU8(0x800C5A9Du)} fAE92={m.ReadU8(0x800EAE92u)} zoomBase={(short)m.ReadU16(0x800EA7B8u)} zoom={(int)m.ReadU32(0x80115CF4u)} zoomOn={m.ReadU8(0x800C5B14u)} H={(short)RecompOne.Runtime.Gte.ReadControl(26)}");
         var snap = Snaps[_slot];
         if (canReplay)
         {
@@ -538,6 +557,13 @@ public static class RenderReplay
         int clipX = (short)(env[0] | env[1] << 8), clipY = (short)(env[2] | env[3] << 8);
 
         CamAfter.Read(mem); // the next game frame's camera (its logic already ran)
+        // a cut right after this frame: its scene is already the new shot's while the camera values still hold
+        // the old one (the opening's mission-start frames): no views, the screen keeps the last ones
+        if (CutHoldsScreen && CameraState.IsCut(snap.To, CamAfter))
+        {
+            _cutHoldUntil = Environment.TickCount64 + CutHoldMs;
+            return;
+        }
         var before = snap.HasBefore ? snap.Before : null;
         mem.SaveRam(_ramNow);
         mem.SaveScratchpad(_spNow);
@@ -568,6 +594,9 @@ public static class RenderReplay
                 }
                 int pnx = (int)m.ReadU32(0x80117854u), pny = (int)m.ReadU32(0x80117858u), pnz = (int)m.ReadU32(0x8011785Cu);
                 CameraState.Write(m, before, snap.From, snap.To, CamAfter, (float)t);
+                if (CutTrace && k == 1 && (Environment.TickCount64 - Dispatcher.LastOverlayTicks) is > 3000 and < 13000)
+                    Console.WriteLine($"[cuttrace] {(Environment.TickCount64 - Dispatcher.LastOverlayTicks) / 1000.0:F2}s from->to jump={CameraState.Jump(snap.From, snap.To)} turn={CameraState.Turn(snap.From, snap.To):F0} " +
+                                      $"to->after jump={CameraState.Jump(snap.To, CamAfter)} turn={CameraState.Turn(snap.To, CamAfter):F0} yaw={snap.To.Yaw}");
                 if (Log && k == 1)
                 {
                     var jump = CameraState.Jump(snap.From, snap.To);
@@ -753,6 +782,7 @@ public static class RenderReplay
         private static readonly int CutDist = int.TryParse(Environment.GetEnvironmentVariable("TND_CUT_DIST"), out var cd) ? cd : 1200;
         private static readonly int[] WorldPositions = [Array.IndexOf(Positions, 0x800EA690u), Array.IndexOf(Positions, 0x800EA234u)];
         public static int Cuts;
+        private static readonly bool CutHoldsOld = Environment.GetEnvironmentVariable("TND_CUT_NEW") != "1";
 
         public static int Jump(CameraState a, CameraState b)
         {
@@ -764,6 +794,19 @@ public static class RenderReplay
                 best = Math.Max(best, dx * dx + dy * dy + dz * dz);
             }
             return (int)Math.Sqrt(best);
+        }
+
+        // the angle (degrees) between the two views' forward directions
+        public static double Turn(CameraState a, CameraState b)
+        {
+            var mf = Array.IndexOf(Matrices, 0x800EB3ECu);
+            if (mf < 0) return 0;
+            var ma = a._m[mf];
+            var mb = b._m[mf];
+            double dot = ma[6] * (double)mb[6] + ma[7] * (double)mb[7] + ma[8] * (double)mb[8];
+            double la = Math.Sqrt(ma[6] * (double)ma[6] + ma[7] * (double)ma[7] + ma[8] * (double)ma[8]);
+            double lb = Math.Sqrt(mb[6] * (double)mb[6] + mb[7] * (double)mb[7] + mb[8] * (double)mb[8]);
+            return la > 1 && lb > 1 ? Math.Acos(Math.Clamp(dot / (la * lb), -1, 1)) * 180 / Math.PI : 0;
         }
 
         public static bool IsCut(CameraState a, CameraState b)
@@ -792,8 +835,11 @@ public static class RenderReplay
         {
             if (IsCut(a, b))
             {
+                // the frame of a cut has the new shot's camera but not yet its scene (the opening showed the
+                // mission's start behind it while the next shot loaded): its views keep the previous shot's camera
                 Cuts++;
-                Write(m, b, b, 1f);
+                if (CutHoldsOld) Write(m, a, a, 1f);
+                else Write(m, b, b, 1f);
                 return;
             }
             if (p0 != null && IsCut(p0, a)) p0 = null;
