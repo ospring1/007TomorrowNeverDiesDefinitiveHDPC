@@ -881,7 +881,7 @@ public sealed class GlCore : IGpuBackend
     public void FillRect(int x, int y, int w, int h, ushort color15)
     {
         Flush();
-        if (LogDisp && _fillLogs < 80 && Dispatch.Dispatcher.LastOverlayName.StartsWith("level"))
+        if (LogDisp && _fillLogs < 80 && Dispatch.Dispatcher.LastOverlayName.StartsWith("level", StringComparison.Ordinal))
         {
             _fillLogs++;
             Console.WriteLine($"[fill] f={_frame} ({x},{y}) {w}x{h} c=0x{color15:X4}");

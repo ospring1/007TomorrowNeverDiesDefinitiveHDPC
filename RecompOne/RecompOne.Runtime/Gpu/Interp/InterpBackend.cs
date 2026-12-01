@@ -350,7 +350,7 @@ public sealed class InterpBackend : IGpuBackend
         
         _recording.Arrival = Now();
         _recording.Time = double.IsNaN(presentAt) ? _recording.Arrival : presentAt;
-        if (PaceLog && Dispatch.Dispatcher.LastOverlayName.StartsWith("level") && Environment.TickCount64 - Dispatch.Dispatcher.LastOverlayTicks > 6000 && _paceLogs++ < 200)
+        if (PaceLog && Dispatch.Dispatcher.LastOverlayName.StartsWith("level", StringComparison.Ordinal) && Environment.TickCount64 - Dispatch.Dispatcher.LastOverlayTicks > 6000 && _paceLogs++ < 200)
         {
             Console.WriteLine($"[pace] time={_recording.Time:F2} d={_recording.Time - _lastPaceTime:F2} arrivalDelta={_recording.Arrival - _lastPaceArrival:F1}ms vsync={!double.IsNaN(presentAt)}");
             _lastPaceTime = _recording.Time;

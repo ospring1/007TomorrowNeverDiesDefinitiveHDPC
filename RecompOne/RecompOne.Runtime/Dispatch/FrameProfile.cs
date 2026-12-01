@@ -54,7 +54,7 @@ internal static class FrameProfile
             _order = 0;
             var saw = _sawMain;
             _sawMain = false;
-            if ((_mainDepth >= 0 || saw) && Dispatcher.LastOverlayName.StartsWith("level"))
+            if ((_mainDepth >= 0 || saw) && Dispatcher.LastOverlayName.StartsWith("level", StringComparison.Ordinal))
             {
                 // the opening first (not measured), then 120 frames of play
                 if (++_frames == 250) { _steps.Clear(); _gpuPages.Clear(); }

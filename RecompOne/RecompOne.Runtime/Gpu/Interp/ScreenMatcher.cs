@@ -2288,7 +2288,7 @@ internal sealed class ScreenMatcher
     {
         _rot = false;
         _turnWeight = float.NaN;
-        if (TurnLog && Dispatch.Dispatcher.LastOverlayName.StartsWith("level") &&
+        if (TurnLog && Dispatch.Dispatcher.LastOverlayName.StartsWith("level", StringComparison.Ordinal) &&
             Environment.TickCount64 - Dispatch.Dispatcher.LastOverlayTicks > 14000 && _turnLogs++ < 30)
             Console.WriteLine($"[turnchk] cur={current.HasView} prev={previous.HasView} h={current.ViewH}/{previous.ViewH} " +
                               $"r0={(current.HasView ? current.View[0] : 0):F3}/{(previous.HasView ? previous.View[0] : 0):F3} " +

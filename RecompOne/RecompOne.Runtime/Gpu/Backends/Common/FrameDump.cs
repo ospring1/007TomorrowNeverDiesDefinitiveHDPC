@@ -33,7 +33,7 @@ internal static class FrameDump
 
     public static unsafe void Capture(GL gl, uint srcFbo, int srcW, int srcH)
     {
-        if (!Dispatch.Dispatcher.LastOverlayName.StartsWith("level")) return;
+        if (!Dispatch.Dispatcher.LastOverlayName.StartsWith("level", StringComparison.Ordinal)) return;
         if ((Environment.TickCount64 - Dispatch.Dispatcher.LastOverlayTicks) / 1000.0 < Start) return;
         if (srcW <= 0 || srcH <= 0) return;
 

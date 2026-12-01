@@ -19,7 +19,7 @@ public static class LibGpu
     private static void OtLogLine(string f, CpuContext c, IMemory m)
     {
         Observe?.Invoke(f, c, m);
-        if (OtLog && Dispatch.Dispatcher.LastOverlayName.StartsWith("level") && _otLogs++ < 400)
+        if (OtLog && Dispatch.Dispatcher.LastOverlayName.StartsWith("level", StringComparison.Ordinal) && _otLogs++ < 400)
             Console.WriteLine($"[otlog] {f} a0=0x{c.A0:X8} ra=0x{c.RA:X8} frame={Hardware.Controller.GameFrame}");
     }
 
@@ -109,7 +109,7 @@ public static class LibGpu
         var isbg = m.ReadU8(env + 0x18);
         byte r0 = m.ReadU8(env + 0x19), g0 = m.ReadU8(env + 0x1A), b0 = m.ReadU8(env + 0x1B);
 
-        if (LogDrawEnv && _drawEnvLogs < 300 && Dispatch.Dispatcher.LastOverlayName.StartsWith("level"))
+        if (LogDrawEnv && _drawEnvLogs < 300 && Dispatch.Dispatcher.LastOverlayName.StartsWith("level", StringComparison.Ordinal))
         {
             _drawEnvLogs++;
             Console.WriteLine($"[drawenv] clip=({clipX},{clipY} {clipW}x{clipH}) ofs=({ofsX},{ofsY}) isbg={isbg} rgb=({r0},{g0},{b0}) ra=0x{c.RA:X8}");

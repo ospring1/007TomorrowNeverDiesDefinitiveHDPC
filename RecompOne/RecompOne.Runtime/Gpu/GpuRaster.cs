@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 using RecompOne.Runtime.Events;
 
 namespace RecompOne.Runtime;
@@ -35,7 +35,7 @@ public sealed partial class Gpu
     // per published frame: the address range each region's packets came from
     public static void PoolFrame()
     {
-        if (!PoolLog || !Dispatch.Dispatcher.LastOverlayName.StartsWith("level") ||
+        if (!PoolLog || !Dispatch.Dispatcher.LastOverlayName.StartsWith("level", StringComparison.Ordinal) ||
             Environment.TickCount64 - Dispatch.Dispatcher.LastOverlayTicks < 15000 || _poolFrames++ > 40) { Reset(); return; }
         Console.WriteLine($"[poolframe] A=[{PoolMin[0]:X6},{PoolMax[0]:X6}] B=[{PoolMin[1]:X6},{PoolMax[1]:X6}] C=[{PoolMin[2]:X6},{PoolMax[2]:X6}]");
         Reset();
@@ -269,7 +269,7 @@ public sealed partial class Gpu
                     sb.Append($" ({v[i].X},{v[i].Y} {_how[i]}{(v[i].Precise ? $" p={v[i].Px:F1},{v[i].Py:F1} w={v[i].Pw:F0}" : "")})");
                 ParityPolys[half][key] = (mask, sb.ToString());
             }
-            if (ExplainBig && imprecise > 0 && imprecise < n && Dispatch.Dispatcher.LastOverlayName.StartsWith("level") && ++_bigCount % 25 == 0 && _bigLogs < 60)
+            if (ExplainBig && imprecise > 0 && imprecise < n && Dispatch.Dispatcher.LastOverlayName.StartsWith("level", StringComparison.Ordinal) && ++_bigCount % 25 == 0 && _bigLogs < 60)
             {
                 int bx0 = int.MaxValue, bx1 = int.MinValue, by0 = int.MaxValue, by1 = int.MinValue;
                 for (var i = 0; i < n; i++) { bx0 = Math.Min(bx0, v[i].X); bx1 = Math.Max(bx1, v[i].X); by0 = Math.Min(by0, v[i].Y); by1 = Math.Max(by1, v[i].Y); }
@@ -380,7 +380,7 @@ public sealed partial class Gpu
 
         // diagnostics: TND_WATCH_CLUT=hex reports who writes the packet of the first 2D prim with that palette
         if (WatchClut >= 0 && tex && clut == WatchClut && !v[0].Native && _fifoBase != 0 &&
-            Dispatch.Dispatcher.WatchOffset == uint.MaxValue && Dispatch.Dispatcher.LastOverlayName.StartsWith("level") &&
+            Dispatch.Dispatcher.WatchOffset == uint.MaxValue && Dispatch.Dispatcher.LastOverlayName.StartsWith("level", StringComparison.Ordinal) &&
             Environment.TickCount64 - Dispatch.Dispatcher.LastOverlayTicks > WatchClutAfter &&
             v[0].X >= WatchClutMinX && v[1].X >= WatchClutMinX && v[2].X >= WatchClutMinX)
         {
@@ -407,7 +407,7 @@ public sealed partial class Gpu
             if (wy0 >= w2.Y0 && wy1 <= w2.Y1 && wx1 - wx0 >= w2.MinW && (!Watch2DBlack || wy1 - wy0 >= w2.MinW) &&
                 (semi || !Watch2DSemi) &&
                 (!Watch2DBlack || (cr <= 24 && cg <= 24 && cb <= 24)) && (!Watch2DTri || n == 3) && _watch2DCount < 6 &&
-                Dispatch.Dispatcher.LastOverlayName.StartsWith("level") &&
+                Dispatch.Dispatcher.LastOverlayName.StartsWith("level", StringComparison.Ordinal) &&
                 (Environment.TickCount64 - Dispatch.Dispatcher.LastOverlayTicks) / 1000.0 >= Watch2DAfter)
             {
                 _watch2DCount++;
@@ -422,7 +422,7 @@ public sealed partial class Gpu
             }
         }
 
-        if (v[0].Native && Dispatch.Dispatcher.LastOverlayName.StartsWith("level")) _regionArmed = true;
+        if (v[0].Native && Dispatch.Dispatcher.LastOverlayName.StartsWith("level", StringComparison.Ordinal)) _regionArmed = true;
         if (Hle.GpuHle.LogRegion is { } rg && _regionArmed && _regionLogs < 400)
         {
             int rx0 = int.MaxValue, rx1 = int.MinValue, ry0 = int.MaxValue, ry1 = int.MinValue, nat = 0;
@@ -620,7 +620,7 @@ public sealed partial class Gpu
         // diagnostics: TND_WATCH_2D with flag r reports the writer of the first matching rectangle
         if (Watch2D is { } w2 && Watch2DRect && _fifoBase != 0 && Dispatch.Dispatcher.WatchOffset == uint.MaxValue &&
             y >= w2.Y0 && y + h <= w2.Y1 && w >= w2.MinW && (!Watch2DBlack || (!tex && cr < 8 && cg < 8 && cb < 8)) &&
-            Dispatch.Dispatcher.LastOverlayName.StartsWith("level") &&
+            Dispatch.Dispatcher.LastOverlayName.StartsWith("level", StringComparison.Ordinal) &&
             (Environment.TickCount64 - Dispatch.Dispatcher.LastOverlayTicks) / 1000.0 >= Watch2DAfter)
         {
             Dispatch.Dispatcher.WatchOffset = (_fifoBase + 4u) & 0x1FFFFFu;

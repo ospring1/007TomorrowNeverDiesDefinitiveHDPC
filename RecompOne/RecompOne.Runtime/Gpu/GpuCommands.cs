@@ -126,7 +126,7 @@ public sealed partial class Gpu
         Assets.Textures.TextureSources.OnClear(x, y, w, h);
 
         if (Environment.GetEnvironmentVariable("TND_LOG_DRAWENV") == "1" && _fillWatch < 40 &&
-            Dispatch.Dispatcher.LastOverlayName.StartsWith("level"))
+            Dispatch.Dispatcher.LastOverlayName.StartsWith("level", StringComparison.Ordinal))
         {
             _fillWatch++;
             Console.WriteLine($"[gp0fill] base=0x{_fifoBase:X8} ({x},{y}) {w}x{h} c=0x{color:X4} ra=0x{Runtime.Cpu?.RA ?? 0:X8}");

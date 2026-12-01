@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 namespace RecompOne.Runtime.Hle;
 
@@ -164,7 +164,7 @@ public static class NativeGeometry
 
     private static void LogMiss(uint word)
     {
-        if (!RecompOne.Runtime.Dispatch.Dispatcher.LastOverlayName.StartsWith("level") ||
+        if (!RecompOne.Runtime.Dispatch.Dispatcher.LastOverlayName.StartsWith("level", StringComparison.Ordinal) ||
             Environment.TickCount64 - RecompOne.Runtime.Dispatch.Dispatcher.LastOverlayTicks < 15000) return;
         _missLogs++;
         int x = (short)word, y = (short)(word >> 16);
@@ -413,7 +413,7 @@ public static class NativeGeometry
         SceneryVotes.Clear();
         _leader = _leaderVotes = 0;
         _gridDirty = true;
-        if (MissLog && RecompOne.Runtime.Dispatch.Dispatcher.LastOverlayName.StartsWith("level") && Environment.TickCount64 - RecompOne.Runtime.Dispatch.Dispatcher.LastOverlayTicks > 13000 && _frameLogs++ < 60)
+        if (MissLog && RecompOne.Runtime.Dispatch.Dispatcher.LastOverlayName.StartsWith("level", StringComparison.Ordinal) && Environment.TickCount64 - RecompOne.Runtime.Dispatch.Dispatcher.LastOverlayTicks > 13000 && _frameLogs++ < 60)
             Console.WriteLine($"[anchorframe] cur={_anchors.Count} stale={_staleAnchors.Count} hits={AnchorHits - _frameHits} misses={AnchorMisses - _frameMisses} older={OlderHits - _frameOlder} shift={AnchorShiftHits - _frameShift} exact cur/stale/older={_genCur}/{_genStale}/{_genOlder} of {_genTotal} both same/diff={_genBothSame}/{_genBothDiff}");
         _genBothSame = _genBothDiff = 0;
         _genCur = _genStale = _genOlder = _genTotal = 0;
