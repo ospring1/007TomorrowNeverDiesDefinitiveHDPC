@@ -97,7 +97,10 @@ public static class DisplayPage
         using (Ui.Disabled(!available))
         {
 
-            var steps = Interp.Steps;
+            // (rates below the game's own are left out: "original" comes right before it)
+            var steps = Interp.NativeCeiling > 0
+                ? Interp.Steps.Where(s => s == Interp.Native || s >= Interp.NativeCeiling).ToArray()
+                : Interp.Steps;
             var index = Math.Max(Array.IndexOf(steps, InterpOptions.TargetFps.Value), 0);
 
             if (Ui.Slider("##frame-rate", ref index, 0, steps.Length - 1, StepLabel(steps[index]),
