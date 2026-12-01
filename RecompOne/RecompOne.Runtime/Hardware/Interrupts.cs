@@ -75,6 +75,40 @@ public static class Interrupts
         }
     }
 
+    // Decoupled rendering draws extra views of a frame on a copy of the game's memory, put back afterwards. An
+    // interrupt handled meanwhile ran on that copy: its sound chip writes kept, its memory (the sound driver's
+    // state) thrown away. While Deferred no interrupt is handled (a patch handles the timers' between views on
+    // the real state); while DeferVBlank vertical blanks are counted, not raised (the game's vblank callback
+    // sleeps until the frame's flip time), and delivered one by one afterwards.
+    public static bool Deferred, DeferVBlank;
+    public static int DeferredVBlanks;
+    public static readonly long[] Merged = new long[16], Serviced = new long[16]; // diagnostics
+
+    public static bool AnyPending
+    {
+        get
+        {
+            TickVBlank();
+            Runtime.Timers?.Poll(RaiseTimer);
+            if (_inHandler || _servicing || !_irqEnabled) return false;
+            for (var i = 0; i < _pending.Length; i++)
+                if (_pending[i] && !Masked(i)) return true;
+            return false;
+        }
+    }
+
+    public static void DeliverDeferredVBlanks(CpuContext cpu, IMemory mem)
+    {
+        DeferVBlank = false;
+        var n = Math.Min(DeferredVBlanks, 4);
+        DeferredVBlanks = 0;
+        for (var i = 0; i < n; i++)
+        {
+            Raise(0);
+            PollNow(cpu, mem);
+        }
+    }
+
     private const int PollInterval = 2048;
     private static int _countdown = PollInterval;
 
@@ -106,7 +140,7 @@ public static class Interrupts
         _countdown = PollInterval;
         TickVBlank();
         Runtime.Timers?.Poll(RaiseTimer);
-        if (_inHandler || _servicing || !_irqEnabled) return;
+        if (_inHandler || _servicing || !_irqEnabled || Deferred) return;
 
         var snap = cpu.Snapshot();
         TakeExceptionStack(cpu);
@@ -145,7 +179,10 @@ public static class Interrupts
 
     private static void TickVBlank()
     {
-        if (Host.FrameClock.Catch() > 0) Raise(0);
+        var ticks = Host.FrameClock.Catch();
+        if (ticks <= 0) return;
+        if (DeferVBlank) DeferredVBlanks += ticks;
+        else Raise(0);
     }
 
     public static void ResyncVBlank()
@@ -156,6 +193,7 @@ public static class Interrupts
     private static void RaiseTimer(int irq)
     {
         if ((uint)irq >= _pending.Length) return;
+        if (_pending[irq] && irq < 16) Merged[irq]++;
         _istat |= 1u << irq;
         _pending[irq] = true;
     }
@@ -163,6 +201,7 @@ public static class Interrupts
     public static void Raise(int irq)
     {
         if ((uint)irq >= _pending.Length) return;
+        if (_pending[irq] && irq < 16) Merged[irq]++;
         _istat |= 1u << irq;
         _pending[irq] = true;
         _countdown = 1;
@@ -238,6 +277,7 @@ public static class Interrupts
 
     private static void ServiceIrq(int irq, CpuContext cpu, IMemory mem)
     {
+        if ((uint)irq < 16) Serviced[irq]++;
         BiosB.DeliverIrqEvents(cpu, mem, irq);
 
         DispatchChains(cpu, mem);

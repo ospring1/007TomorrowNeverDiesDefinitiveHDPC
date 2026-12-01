@@ -476,9 +476,16 @@ public sealed class Spu
 
     private uint _konPending, _koffPending;
 
+    // diagnostics: voices keyed on/off, and how many of them while a patch reports extra views being drawn
+    public static Func<bool>? ViewProbe;
+    public static long KonBits, KoffBits, KonInView, KoffInView;
+
     private void KeyOn(ushort mask, bool hi)
     {
         var bits = (uint)mask << (hi ? 16 : 0);
+        var n = System.Numerics.BitOperations.PopCount(bits);
+        KonBits += n;
+        if (ViewProbe?.Invoke() == true) KonInView += n;
         _konPending |= bits;
         _koffPending &= ~bits;
         _endx &= ~bits;
@@ -487,6 +494,9 @@ public sealed class Spu
     private void KeyOff(ushort mask, bool hi)
     {
         var bits = (uint)mask << (hi ? 16 : 0);
+        var n = System.Numerics.BitOperations.PopCount(bits);
+        KoffBits += n;
+        if (ViewProbe?.Invoke() == true) KoffInView += n;
         _koffPending |= bits & ~_konPending;
     }
 

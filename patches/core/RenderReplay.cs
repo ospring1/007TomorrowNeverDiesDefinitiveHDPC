@@ -315,8 +315,23 @@ public static class RenderReplay
     private static readonly float CloudSignX = Environment.GetEnvironmentVariable("TND_CLOUD_SX") == "-1" ? -1f : 1f;
     private static readonly float CloudSignY = Environment.GetEnvironmentVariable("TND_CLOUD_SY") == "-1" ? -1f : 1f;
 
+    // TND_IRQ_LOG=1 (diagnostics, any mode): interrupts handled/merged and voices keyed, every 40 game frames
+    private static int _irqLogFrames;
+
     public static void Register()
     {
+        if (Environment.GetEnvironmentVariable("TND_IRQ_LOG") == "1")
+            RecompOne.Runtime.Runtime.FrameStart += () =>
+            {
+                if (++_irqLogFrames % 40 != 0) return;
+                var mg = RecompOne.Runtime.Interrupts.Merged;
+                var sv = RecompOne.Runtime.Interrupts.Serviced;
+                Console.WriteLine("[irqlog] " + string.Join(" | ", Enumerable.Range(0, 16).Where(i => mg[i] + sv[i] > 0).Select(i => $"irq{i}: serviced {sv[i]} merged {mg[i]}")) +
+                                  $" | keyon {RecompOne.Runtime.Spu.KonBits} (views {RecompOne.Runtime.Spu.KonInView})");
+                Array.Clear(mg);
+                Array.Clear(sv);
+                RecompOne.Runtime.Spu.KonBits = RecompOne.Runtime.Spu.KonInView = 0;
+            };
         if (!Enabled && CamTest == 0 && !CamLog) return;
         Dispatcher.Arounds[RenderLevel05] = Draw;
         if (ReadsFile != null) Dispatcher.Arounds[ReadsFn] = TerrainReads;
@@ -332,6 +347,7 @@ public static class RenderReplay
         if (Environment.GetEnvironmentVariable("TND_REPLAY_CLOUDS") == "1") Dispatcher.Arounds[CloudsLevel05] = Clouds;
         LibGpu.Observe = Observe;
         InterpCore.Replay = true;
+        RecompOne.Runtime.Spu.ViewProbe = () => _replaying;
     }
 
     // ---- what the game's own vertical-blank callback does: the draw environment used for each list ----
@@ -549,6 +565,46 @@ public static class RenderReplay
         }
     }
 
+    // No interrupt (TND_REPLAY_IRQ_OLD=1: as before) runs on a view's copy of the memory. The timers (the
+    // sound driver's clock) are handled right after the view they came in, on the game's real state (put back for
+    // that and kept again), at most ~2.5 ms late; the vertical blanks are counted and delivered after the views
+    // (the game's vblank callback sleeps until its flip time). Handled on the copy, the sound driver's writes to
+    // the sound chip were kept and its state thrown away (sounds keyed twice, a looping sound never stopped).
+    private static readonly bool IrqSafe = Environment.GetEnvironmentVariable("TND_REPLAY_IRQ_OLD") != "1";
+    private static int _timerServices;
+
+    private static void ServiceTimersBetweenViews(CpuContext c, PSMemory mem)
+    {
+        if (!RecompOne.Runtime.Interrupts.AnyPending) return;
+        var view = new CpuContext();
+        view.CopyFrom(c);
+        mem.LoadRam(_ramNow);
+        mem.LoadScratchpad(_spNow);
+        c.CopyFrom(CtxNow);
+        RecompOne.Runtime.Gte.LoadRegisters(GteDataNow, GteCtlNow);
+        RecompOne.Runtime.Hle.NativeGeometry.Load(PointsNow);
+        _replaying = false;
+        RecompOne.Runtime.Gpu.VramLocked = false;
+        RecompOne.Runtime.Interrupts.Deferred = false;
+        try
+        {
+            RecompOne.Runtime.Interrupts.PollNow(c, mem);
+        }
+        finally
+        {
+            RecompOne.Runtime.Interrupts.Deferred = true;
+            RecompOne.Runtime.Gpu.VramLocked = true;
+            _replaying = true;
+            mem.SaveRam(_ramNow);
+            mem.SaveScratchpad(_spNow);
+            CtxNow.CopyFrom(c);
+            RecompOne.Runtime.Gte.SaveRegisters(GteDataNow, GteCtlNow);
+            RecompOne.Runtime.Hle.NativeGeometry.Save(PointsNow);
+            c.CopyFrom(view);
+            _timerServices++;
+        }
+    }
+
     private static void Burst(CpuContext c, PSMemory mem, Snapshot snap)
     {
         var backend = InterpCore.Backend;
@@ -572,6 +628,8 @@ public static class RenderReplay
         RecompOne.Runtime.Hle.NativeGeometry.Save(PointsNow);
 
         _replaying = true;
+        RecompOne.Runtime.Interrupts.Deferred = IrqSafe;
+        RecompOne.Runtime.Interrupts.DeferVBlank = IrqSafe;
         RecompOne.Runtime.Gpu.VramLocked = true;
         var fansBefore = RecompOne.Runtime.Gpu.FanCount; // the views' own mask-like triangles are not counted
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -665,6 +723,7 @@ public static class RenderReplay
                 RecompOne.Runtime.Gpu.Parity = 2;
                 backend.EndSide(t, clipX, clipY);
                 emitTicks += System.Diagnostics.Stopwatch.GetTimestamp() - r1;
+                if (IrqSafe) ServiceTimersBetweenViews(c, mem);
             }
         }
         finally
@@ -678,6 +737,13 @@ public static class RenderReplay
             c.CopyFrom(CtxNow);
             RecompOne.Runtime.Gte.LoadRegisters(GteDataNow, GteCtlNow);
             RecompOne.Runtime.Hle.NativeGeometry.Load(PointsNow);
+            if (IrqSafe)
+            {
+                // the timers due now, then the vertical blanks that came during the views, on the real state
+                RecompOne.Runtime.Interrupts.Deferred = false;
+                RecompOne.Runtime.Interrupts.PollNow(c, mem);
+                RecompOne.Runtime.Interrupts.DeliverDeferredVBlanks(c, mem);
+            }
         }
         if (Log && _logs++ % 40 == 0)
         {
@@ -707,6 +773,17 @@ public static class RenderReplay
                     }
                     pp[0].Clear(); pp[1].Clear();
                 }
+            }
+            {
+                var mg = RecompOne.Runtime.Interrupts.Merged;
+                var sv = RecompOne.Runtime.Interrupts.Serviced;
+                Console.WriteLine("[irqcount] " + string.Join(" | ", Enumerable.Range(0, 16).Where(i => mg[i] + sv[i] > 0).Select(i => $"irq{i}: serviced {sv[i]} merged {mg[i]}")) +
+                                  $" | timer services between views {_timerServices}");
+                Console.WriteLine($"[spukeys] keyon {RecompOne.Runtime.Spu.KonBits} (in views {RecompOne.Runtime.Spu.KonInView}) keyoff {RecompOne.Runtime.Spu.KoffBits} (in views {RecompOne.Runtime.Spu.KoffInView})");
+                Array.Clear(mg);
+                Array.Clear(sv);
+                _timerServices = 0;
+                RecompOne.Runtime.Spu.KonBits = RecompOne.Runtime.Spu.KonInView = RecompOne.Runtime.Spu.KoffBits = RecompOne.Runtime.Spu.KoffInView = 0;
             }
             Console.WriteLine($"[replay] burst={Ms(System.Diagnostics.Stopwatch.GetTimestamp() - started):F1}ms render={Ms(renderTicks):F1} emit={Ms(emitTicks):F1} steps={snap.Steps} " +
                               $"ot=0x{snap.Ot:X8} follow={_followCount} precise={RecompOne.Runtime.Gpu.VertexPrecise * 100.0 / Math.Max(1, RecompOne.Runtime.Gpu.VertexTotal):F0}% yaw {snap.From.Yaw}->{snap.To.Yaw} queued={InterpCore.SidesQueued} shown={InterpCore.SidesShown} real={InterpCore.RealShown}");
