@@ -576,6 +576,29 @@ public sealed partial class Gpu
             }
         }
 
+        // Seams: T-junctions (a subdivided strip of ground next to a whole one, a model's parts) leave hairline gaps
+        // the console's 1x raster rounded away; at a higher resolution they show the background as thin lines.
+        // An opaque 3D polygon grows by SeamExpand console pixels away from its centre (overlaps are invisible).
+        if (SeamExpand > 0f && tex && !semi && !fan && (v[0].Native || v[1].Native || v[2].Native || (quad && v[3].Native)))
+        {
+            float cx = 0f, cy = 0f;
+            for (var i = 0; i < n; i++)
+            {
+                if (!v[i].Precise) { v[i].Px = v[i].X; v[i].Py = v[i].Y; }
+                cx += v[i].Px; cy += v[i].Py;
+            }
+            cx /= n; cy /= n;
+            for (var i = 0; i < n; i++)
+            {
+                float dx = v[i].Px - cx, dy = v[i].Py - cy;
+                var len = MathF.Sqrt(dx * dx + dy * dy);
+                if (len < 0.5f) continue;
+                v[i].Px += dx / len * SeamExpand;
+                v[i].Py += dy / len * SeamExpand;
+                v[i].Precise = true;
+            }
+        }
+
         if (!TooLarge(v[0], v[1], v[2]))
             HleTri(v[0], v[1], v[2], HasInvalidW(v[0], v[1], v[2]), tex, gouraud, semi, raw, clut);
         if (quad && !TooLarge(v[1], v[2], v[3]))
@@ -973,6 +996,9 @@ public sealed partial class Gpu
     // TND_ZCHECK=1 (diagnostics): small polygons whose corners' depths disagree (a corner given another object's point)
     private static readonly bool ExplainBig = Environment.GetEnvironmentVariable("TND_EXPLAIN_BIG") == "1";
     private static int _bigLogs, _bigCount;
+    // RECOMPONE_SEAM_EXPAND=px (console pixels): opaque 3D polygons grow this much to close T-junction seams
+    private static readonly float SeamExpand = float.TryParse(Environment.GetEnvironmentVariable("RECOMPONE_SEAM_EXPAND"),
+        System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var se) ? se : 0f;
     private static readonly bool ShowImprecise =Environment.GetEnvironmentVariable("TND_SHOW_IMPRECISE") == "1";
     private static readonly bool ZCheck =Environment.GetEnvironmentVariable("TND_ZCHECK") == "1";
     private static long _explainViewTotal, _explainViewImprecise, _explainGameTotal, _explainGameImprecise;
