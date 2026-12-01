@@ -131,8 +131,32 @@ public static class NativeGeometry
         return float.IsFinite(vertex.Camera.Z) && vertex.Camera.Z > 0f;
     }
 
+    // diagnostics: why a screen word finds no 3D point
+    public static string Explain(uint word)
+    {
+        int x = (short)word, y = (short)(word >> 16);
+        var s = $"({x},{y})";
+        if (_conflicts.Contains(word)) s += " conflict";
+        if (_staleConflicts.Contains(word)) s += " staleConflict";
+        if (_anchors.TryGetValue(word, out var a)) s += $" cur=({a.Screen.X:F1},{a.Screen.Y:F1} z{a.Camera.Z:F0})";
+        if (_staleAnchors.TryGetValue(word, out var b)) s += $" stale=({b.Screen.X:F1},{b.Screen.Y:F1} z{b.Camera.Z:F0})";
+        if (_olderAnchors.TryGetValue(word, out var o)) s += $" older=({o.Screen.X:F1},{o.Screen.Y:F1} z{o.Camera.Z:F0})";
+        var best = int.MaxValue;
+        foreach (var key in _anchors.Keys)
+        {
+            var d = Math.Abs((short)key - x) + Math.Abs((short)(key >> 16) - y);
+            if (d < best) best = d;
+        }
+        return s + $" nearestCur={best} n={_anchors.Count}";
+    }
+
+    // how far the exact point may lie from its rounded screen word (the GTE's division is off by a little more
+    // than a pixel at times: the sky's points at the screen's sides); RECOMPONE_ANCHOR_FIT overrides it
+    private static readonly float FitTolerance = float.TryParse(Environment.GetEnvironmentVariable("RECOMPONE_ANCHOR_FIT"),
+        System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ft) ? ft : 1.5f;
+
     private static bool Fits(float projected, int word) =>
-        MathF.Abs(projected - word) <= 1f || (word <= -1024 && projected <= -1023f) || (word >= 1023 && projected >= 1022f);
+        MathF.Abs(projected - word) <= FitTolerance ||(word <= -1024 && projected <= -1023f) || (word >= 1023 && projected >= 1022f);
 
     // RECOMPONE_ANCHOR_LOG=1 (diagnostics): for a missed screen word, the nearest projected point
     private static readonly bool MissLog = Environment.GetEnvironmentVariable("RECOMPONE_ANCHOR_LOG") == "1";
@@ -365,9 +389,9 @@ public static class NativeGeometry
     public static void Store(uint address, uint word, in NativeVertex vertex)
     {
         if (!Enabled) return;
-        StoreHook?.Invoke(address);
         Stores++;
         Vertices[address & 0x1FFFFFFFu] = new Entry(word, vertex);
+        StoreHook?.Invoke(address); // (after: the hook can peek at the point)
     }
     
     public static void Store(uint address, uint word, Vector3 camera, Vector2 screen, int transform)

@@ -336,7 +336,9 @@ public static class RenderReplay
     private static readonly Dictionary<uint, byte[]> EnvFor = new();
     private static uint _lastOt, _prevOt;
     private static bool _replaying;
-    public static bool InView => _replaying; // drawing an in-between view (diagnostics)
+    public static bool InView => _replaying; // drawing an in-between view
+    public static float ViewT { get; private set; } = 1f; // where the view lies between the two game frames (0..1)
+    public static double Span => InterpCore.Backend?.LastSpan ?? 3.0; // vertical blanks per game frame
 
     private static void Observe(string call, CpuContext c, IMemory m)
     {
@@ -575,6 +577,7 @@ public static class RenderReplay
                 _cloudSnap = snap;
                 _cloudBefore = before;
                 _cloudT = (float)t;
+                ViewT = (float)t;
                 if (Follow) PlaceObjects(m);
                 CloudPoints.Clear();
 
@@ -632,6 +635,7 @@ public static class RenderReplay
         finally
         {
             _replaying = false;
+            ViewT = 1f;
             RecompOne.Runtime.Gpu.VramLocked = false;
             RecompOne.Runtime.Gpu.FanCount = fansBefore;
             mem.LoadRam(_ramNow);

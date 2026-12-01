@@ -1,4 +1,4 @@
-using RecompOne.Runtime.Memory;
+﻿using RecompOne.Runtime.Memory;
 using RecompOne.Runtime.Updates;
 using Recompiled;
 using RecompOne.Runtime.Dispatch;
@@ -24,6 +24,7 @@ TomorrowNeverDies.DefaultControls.Register();
 TomorrowNeverDies.NativeAim.Register();
 TomorrowNeverDies.RenderReplay.Register();
 TomorrowNeverDies.WideParticles.Register();
+TomorrowNeverDies.CloudLayer.Register();
 TomorrowNeverDies.SaveState.Register();TomorrowNeverDies.GameTiming.Register();
 
 if (AutoUpdater.HandleRelaunch(args)) return 0;
