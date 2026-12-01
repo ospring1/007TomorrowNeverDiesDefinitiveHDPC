@@ -41,6 +41,9 @@ using RecompOne.Runtime.Dispatch;
             }
         // (the game logic runs at 20 fps: 20 or less leaves nothing to draw in between)
         Environment.SetEnvironmentVariable("TND_RENDER_REPLAY", fps > 20 ? "1" : "0");
+        // and nothing interpolated at all: a target of 20 still started the old interpolation (the Bond in
+        // pieces, the sky trembling); the stable mode is the game's own frames only
+        if (fps <= 20) Environment.SetEnvironmentVariable("RECOMPONE_FPS", "0");
         Console.WriteLine($"[launch] frame rate {(fps > 20 ? fps + " fps: redraw" : "original: game as it is")}");
     }
 }
