@@ -1,8 +1,8 @@
-<p align="center"><img src="assets/icon.png" alt="007 Tomorrow Never Dies PC" width="175"></p>
+<p align="center"><img src="assets/icon.png" alt="007 Tomorrow Never Dies PC" width="219"></p>
 
 # 007TomorrowNeverDiesDefinitiveHDPC
 
-**007TomorrowNeverDiesDefinitiveHDPC** by **Spring — Spring Code**
+**007TomorrowNeverDiesDefinitiveHDPC** by **Spring â€” Spring Code**
 
 Unofficial native Windows port of 007 Tomorrow Never Dies (PlayStation, NTSC-U): HD rendering, 16:9 widescreen,
 PC shooter controls for keyboard/mouse and controller, save states and bug fixes. Version **1.0**.
@@ -46,11 +46,11 @@ effect after restarting the game.
 2. Extract the release and copy your disc image into the `game` folder next to `tomorrowneverdies.exe`:
    ```
    007TomorrowNeverDiesDefinitiveHDPC\
-   ├── tomorrowneverdies.exe
-   ├── replacements\          (optional HD texture pack)
-   └── game\
-       ├── AnyName.cue
-       └── AnyName.bin
+   â”œâ”€â”€ tomorrowneverdies.exe
+   â”œâ”€â”€ replacements\          (optional HD texture pack)
+   â””â”€â”€ game\
+       â”œâ”€â”€ AnyName.cue
+       â””â”€â”€ AnyName.bin
    ```
 3. Run `tomorrowneverdies.exe`.
 
@@ -118,12 +118,12 @@ Development notes (fixes, attempts and diagnostics, in Portuguese): [BUGS_E_MELH
 
 ## Credits
 
-**007TomorrowNeverDiesDefinitiveHDPC** — **Gustavo "Spring" Melo** (Spring Code).
+**007TomorrowNeverDiesDefinitiveHDPC** â€” **Gustavo "Spring" Melo** (Spring Code).
 
 ### Projects studied
 
-- RecompOne by flaffy — PlayStation static recompilation framework and runtime, included and extended (MIT).
-- DuckStation by Stenzek — PlayStation emulator, texture replacement pack format.
+- RecompOne by flaffy â€” PlayStation static recompilation framework and runtime, included and extended (MIT).
+- DuckStation by Stenzek â€” PlayStation emulator, texture replacement pack format.
 
 ### Tools used
 
