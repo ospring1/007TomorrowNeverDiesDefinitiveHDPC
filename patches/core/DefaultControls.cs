@@ -36,6 +36,9 @@ public static class DefaultControls
             Start = "Enter",
             Select = "Backspace"
         };
+        // the controller's too, before anything below touches the settings (they are created on first use: set
+        // at the end, a first boot without settings.json wrote the generic controller layout)
+        PortSettings.PrimaryAnalog = PadLayout.Defaults;
 
         InputMacros.List.Clear();
         InputMacros.Conditional.Clear();

@@ -19,3 +19,8 @@ obj/
 /.modhub/
 /settings.json
 /interface.ini
+
+# local test output
+/savestates/
+*.log
+/live.cfg
