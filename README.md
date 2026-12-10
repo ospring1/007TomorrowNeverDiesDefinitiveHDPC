@@ -39,6 +39,8 @@ effect after restarting the game.
 - [.NET 10 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)
 - Your own copy of **007 Tomorrow Never Dies (USA)**, serial **SLUS-00975**, as `.bin` + `.cue` or `.chd`
 - Only the USA release works: the recompiled code comes from the USA executable
+- The Brazilian Portuguese fan-dubbed image ("Traduzido e Dublado", based on the USA release) also works: menus,
+  briefings, mission texts and dub
 
 ## Installing
 
@@ -80,11 +82,11 @@ Every binding can be changed in **Settings > Controls**.
 Original FPS (default):
 - At high resolutions thin lines can show between pieces of the ground (the PlayStation has them too, smaller).
 - Rarely, a dark wedge in a corner of the screen at the start of the mission.
-- Widescreen and save states verified on mission 05 only; the PT-BR dub is not tested yet.
+- Widescreen and save states verified on mission 05 only; the PT-BR dub verified from the menus into mission 05.
 
 240 Hz mode (experimental):
 - Cracks on Bond and the enemies while they move.
-- The 240 Hz redraw exists on mission 05 only; other missions run at the original frame rate.
+- The 240 Hz redraw exists on mission 05 (USA) only; other missions and the PT-BR dub run at the original frame rate.
 
 ## Roadmap
 
@@ -93,7 +95,7 @@ Original FPS (default):
 3. Session log file (to attach to issues) and a menu entry to open the logs folder.
 4. Controls tab with layouts and button icons (keyboard, Xbox, PlayStation) and automatic detection.
 5. Quality of life: anisotropic filtering, anti-aliasing, adjustable FOV, draw distance, color correction, cheats.
-6. Widescreen and save states on every mission; PT-BR dub tested end to end.
+6. Widescreen and save states on every mission; PT-BR dub tested end to end and with the 240 Hz mode.
 7. HD textures.
 
 ## Reporting bugs
